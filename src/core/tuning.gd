@@ -23,8 +23,9 @@ func reload() -> void:
 		for key: String in entry["values"]:
 			_values["%s.%s" % [entry["id"], key]] = entry["values"][key]
 	_defaults = _values.duplicate()
+	# Announce the first load too: the main scene is created before this node is ready.
 	for path: String in _values:
-		if old.has(path) and old[path] != _values[path]:
+		if not old.has(path) or old[path] != _values[path]:
 			Events.tuning_changed.emit(path, _values[path])
 
 

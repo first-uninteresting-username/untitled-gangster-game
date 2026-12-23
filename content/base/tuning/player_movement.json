@@ -1,0 +1,26 @@
+{
+  "id": "base:player_movement",
+  "type": "tuning",
+  "tags": [
+    "tuning.player"
+  ],
+  "values": {
+    "noclip_speed": 30,
+    "run_speed": 11,
+    "air_control": 0.6,
+    "jump_height": 2.2,
+    "coyote_time_s": 0.1,
+    "jump_buffer_s": 0.12,
+    "wall_jumps": 3,
+    "dash_charges": 3,
+    "dash_speed": 30,
+    "dash_duration_s": 0.18,
+    "dash_recharge_s": 1.2,
+    "slide_soft_cap": 28,
+    "slam_speed": 45,
+    "hook_range": 90,
+    "hook_refire_s": 0.25,
+    "hook_blocked_s": 0.3,
+    "mantle_height": 1.4
+  }
+}

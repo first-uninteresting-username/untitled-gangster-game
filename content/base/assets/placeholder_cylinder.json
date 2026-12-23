@@ -1,0 +1,8 @@
+{
+  "id": "base:placeholder/cylinder",
+  "type": "asset",
+  "tags": [
+    "asset.placeholder"
+  ],
+  "scene": "res://assets/placeholder/cylinder.tscn"
+}

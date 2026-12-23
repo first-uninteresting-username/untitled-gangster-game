@@ -62,6 +62,7 @@ smoke:
     set -euo pipefail
     log=$(XDG_DATA_HOME={{ quote(sandbox / "data") }} timeout 60 build/linux/untitled-gangster-game.x86_64 --headless --quit-after 60 2>&1) || { echo "$log"; exit 1; }
     echo "$log"
+    grep -q '^Started ' <<< "$log"
     ! grep -q 'ERROR' <<< "$log"
 
 _export preset path: import

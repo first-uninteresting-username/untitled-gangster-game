@@ -54,6 +54,9 @@ var slam_slide_bonus: float
 var slam_radius_min: float
 var slam_radius_max: float
 var slam_push: float
+var slam_bounce_window_s: float
+var slam_bounce_share: float
+var slam_bounce_max: float
 var hook_range: float
 var hook_refire_s: float
 var hook_blocked_s: float

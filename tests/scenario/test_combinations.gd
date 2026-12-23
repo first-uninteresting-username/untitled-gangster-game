@@ -125,3 +125,90 @@ func test_wall_jump_out_of_a_hook() -> void:
 	)
 	assert_eq(run.states[-1], PlayerBody.State.AIR)
 	assert_gt(run.velocity.z, 8.0, "kicked away from the wall")
+
+
+func test_dash_on_the_rope_keeps_the_rope_and_adds_speed() -> void:
+	box(Vector3(0.0, 40.0, -85.0), Vector3(40.0, 80.0, 10.0))
+	await settle()
+	var states: Array[PlayerBody.State] = []
+	var speeds: Array[float] = []
+	for with_dash: bool in [false, true]:
+		var run: Run = play_all(
+			Vector3(0.0, 30.0, 0.0),
+			0.8,
+			func(t: float, frame: InputFrame) -> void:
+				if t < 0.1:
+					look_at_point(frame, Vector3(0.0, 50.0, -80.0))
+				hold(frame, BUTTONS.HOOK, t >= 0.1)
+				hold(frame, BUTTONS.DASH, with_dash and t >= 0.3),
+		)
+		states = run.states
+		speeds.append(run.velocity.length())
+		assert_eq(player.hook.attached, GrappleHook.Kind.PULL)
+	var expected: Array[PlayerBody.State] = [
+		PlayerBody.State.HOOK,
+		PlayerBody.State.DASH,
+		PlayerBody.State.HOOK,
+	]
+	assert_eq(states.slice(-3), expected)
+	assert_gt(speeds[1], speeds[0] + 3.0)
+
+
+func test_jump_off_a_slam_rises_with_the_fall() -> void:
+	await settle()
+	var heights: Array[float] = []
+	for fall: float in [5.0, 15.0, 60.0]:
+		var bounces: Array[float] = []
+		var on_bounce: Callable = func(height: float) -> void:
+			bounces.append(height)
+		player.bounced.connect(on_bounce)
+		var peak: Array[float] = [0.0]
+		play(
+			Vector3(0.0, fall, 0.0),
+			3.0,
+			func(t: float, frame: InputFrame) -> void:
+				hold(frame, BUTTONS.CROUCH, t < 0.05)
+				hold(frame, BUTTONS.JUMP, bounces.is_empty() and player.grounded)
+				if not bounces.is_empty():
+					peak[0] = maxf(peak[0], player.global_position.y),
+		)
+		player.bounced.disconnect(on_bounce)
+		assert_eq(bounces.size(), 1)
+		assert_almost_eq(peak[0], bounces[0], 0.1)
+		assert_lt(peak[0], maxf(fall, 5.5), "never higher than the fall")
+		heights.append(peak[0])
+	assert_almost_eq(heights[0], 5.2, 0.4)
+	assert_almost_eq(heights[1], 11.2, 0.4)
+	assert_almost_eq(heights[2], 18.0, 0.2)
+
+
+func test_a_late_jump_after_a_slam_is_ordinary() -> void:
+	await settle()
+	var grounded_at: Array[float] = [-1.0]
+	var peak: Array[float] = [0.0]
+	play(
+		Vector3(0.0, 15.0, 0.0),
+		2.0,
+		func(t: float, frame: InputFrame) -> void:
+			hold(frame, BUTTONS.CROUCH, t < 0.05)
+			if player.grounded and grounded_at[0] < 0.0:
+				grounded_at[0] = t
+			var is_late: bool = grounded_at[0] >= 0.0 and t > grounded_at[0] + 0.3
+			hold(frame, BUTTONS.JUMP, is_late)
+			if is_late:
+				peak[0] = maxf(peak[0], player.global_position.y),
+	)
+	assert_almost_eq(peak[0], 2.2, 0.1)
+
+
+func test_quick_wall_jump_returns_all_the_speed() -> void:
+	box(Vector3(0.0, 25.0, -8.0), Vector3(40.0, 50.0, 1.0))
+	await settle()
+	var run: Run = play_all(
+		Vector3(0.0, 20.0, 0.0),
+		0.6,
+		func(t: float, frame: InputFrame) -> void:
+			hold(frame, BUTTONS.JUMP, t >= 0.35),
+		Vector3(0.0, 0.0, -25.0),
+	)
+	assert_almost_eq(run.velocity.z, 25.0, 0.8)

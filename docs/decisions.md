@@ -2,6 +2,20 @@
 
 Changes to design defaults in `SPEC.md`, and technical choices it leaves open. Newest first.
 
+## 2026-12-23: movement extras before M2
+
+Proposed by the agent and approved by the owner.
+
+- **A dash on the rope keeps the rope** and redirects the swing.
+- **Slam bounce:** a jump within 0.2 s of a slam rises 2.2 m plus 60% of the fall, up to 18 m. Repeating it on flat
+  ground settles near 5.5 m, so it cannot climb without limit.
+- **A quick wall jump gives back all the speed the wall took,** instead of 70%.
+- **Standing on a vehicle or heavy object carries the player,** and leaving it keeps its velocity.
+- **A dim ring with a distance** marks surfaces that are too far for the hook.
+- **The timed course uses real time,** so slow motion costs time. Best time: `user://records.json`; `course reset`
+  clears it. Noclip and teleporting cancel a run. Changed tuning does not, so compare times with that in mind.
+- **Speed lines, slide sparks and landing dust** scale with the "Speed effects" option; 0 turns them off.
+
 ## 2026-12-23: movement after the owner's first playtest
 
 - **The dash follows the camera, up and down** (owner's request; section 3 said horizontal only). From the ground it

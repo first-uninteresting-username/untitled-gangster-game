@@ -20,6 +20,7 @@ func _ready() -> void:
 	_add(&"dash", _hiss(0.28, 0.35, 0.04), -4.0)
 	_add(&"land", _tone(0.12, 120.0, 55.0, 0.3), -8.0)
 	_add(&"slam", _tone(0.5, 95.0, 28.0, 0.5), 0.0)
+	_add(&"bounce", _tone(0.3, 90.0, 520.0, 0.3), -4.0)
 	_add(&"hook", _tone(0.09, 900.0, 1500.0, 0.3), -10.0)
 	_add(&"unhook", _tone(0.07, 800.0, 420.0, 0.2), -14.0)
 	_add(&"slide", _loop(_hiss(1.0, 0.12, 0.0)), SILENT_DB)
@@ -31,6 +32,10 @@ func _ready() -> void:
 	_body.dashed.connect(_on_dashed)
 	_body.landed.connect(_on_landed)
 	_body.slammed.connect(_on_slammed)
+	_body.bounced.connect(
+		func(_height: float) -> void:
+			_play(&"bounce"),
+	)
 	_body.slide_started.connect(_rumble.bind(0.25, 0.0, 0.08))
 	_body.hook_attached.connect(_on_hook_attached)
 	_body.hook_released.connect(_play.bind(&"unhook"))

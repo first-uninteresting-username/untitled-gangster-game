@@ -231,3 +231,20 @@ func test_hook_works_in_slow_motion_even_right_after_a_release() -> void:
 	assert_eq(attached.size(), 2)
 	assert_almost_eq(attached[0], 0.2, 0.02)
 	assert_almost_eq(attached[-1], 0.65, 0.03, "after 0.25 real seconds")
+
+
+func test_surfaces_out_of_range_are_marked_as_too_far() -> void:
+	box(Vector3(0.0, 30.0, -125.0), Vector3(20.0, 60.0, 10.0))
+	await settle()
+	play(Vector3.ZERO, 0.1, _look_forward)
+	assert_eq(player.hook.target.kind, GrappleHook.Kind.NONE)
+	assert_true(player.hook.target.is_too_far)
+	play(Vector3(0.0, 0.0, -60.0), 0.1, _look_forward)
+	assert_false(player.hook.target.is_too_far)
+	play(
+		Vector3.ZERO,
+		0.1,
+		func(_t: float, frame: InputFrame) -> void:
+			look_at_point(frame, Vector3(0.0, 80.0, 50.0)),
+	)
+	assert_false(player.hook.target.is_too_far, "the sky is not a surface")

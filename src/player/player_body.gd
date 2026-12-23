@@ -13,6 +13,8 @@ signal jumped
 signal wall_jumped
 signal dashed
 signal slide_started
+## The player jumped off a slam. [param height] is how far up it goes.
+signal bounced(height: float)
 signal slammed(at: Vector3, fall: float)
 signal landed(impact: float)
 signal hook_attached(kind: GrappleHook.Kind)
@@ -91,6 +93,8 @@ const STATE_FIELDS: Array[StringName] = [
 	&"_slide_time",
 	&"_since_boost",
 	&"_slam_from",
+	&"_bounce_left",
+	&"_bounce_fall",
 	&"_wall_normal",
 	&"_wall_speed",
 	&"_wall_age",
@@ -145,6 +149,10 @@ var _slide_time: float = 0.0
 var _since_boost: float = 100.0
 var _slam_from: float = 0.0
 
+# While this runs, a jump turns the last slam's fall into height.
+var _bounce_left: float = 0.0
+var _bounce_fall: float = 0.0
+
 var _wall_normal: Vector3 = Vector3.ZERO
 var _wall_speed: float = 0.0
 var _wall_age: float = 100.0
@@ -153,6 +161,11 @@ var _mantle_from: Vector3 = Vector3.ZERO
 var _mantle_to: Vector3 = Vector3.ZERO
 var _mantle_time: float = 0.0
 var _mantle_duration: float = 0.0
+
+# The moving thing underfoot. While on it, `velocity` is relative to it.
+var _floor_body: Node3D = null
+var _floor_local: Vector3 = Vector3.ZERO
+var _floor_velocity: Vector3 = Vector3.ZERO
 
 # Bodies the player passes through, and for how much longer.
 var _passing: Dictionary[RID, float] = { }
@@ -203,8 +216,11 @@ func simulate(input: InputFrame, real_delta: float) -> void:
 	elif state == State.VEHICLE:
 		_ride()
 	else:
+		_ride_floor()
 		_act()
 		_advance_all(delta)
+		if _floor_body != null:
+			_floor_local = _floor_body.global_transform.affine_inverse() * global_position
 		if hook.attached != GrappleHook.Kind.NONE and not hook.tick(self, delta):
 			_release_hook()
 	if grounded and state != State.VEHICLE:
@@ -301,7 +317,7 @@ func refill() -> void:
 func get_state() -> Dictionary:
 	var data: Dictionary = {
 		"position": _to_json(global_position),
-		"velocity": _to_json(velocity),
+		"velocity": _to_json(velocity + _floor_velocity),
 		"slow_motion_meter": slow_motion.meter,
 		"slow_motion_active": slow_motion.is_active,
 	}
@@ -342,6 +358,7 @@ func _tick_timers(real_delta: float, delta: float) -> void:
 	else:
 		_hook_buffer = maxf(_hook_buffer - real_delta, 0.0)
 	_interact_buffer = maxf(_interact_buffer - real_delta, 0.0)
+	_bounce_left = maxf(_bounce_left - real_delta, 0.0)
 	if _input.is_just_pressed(Controls.GameButton.JUMP):
 		_jump_buffer = values.jump_buffer_s
 	if _input.is_just_pressed(Controls.GameButton.HOOK):
@@ -370,7 +387,7 @@ func _act() -> void:
 		_start_dash()
 	if _hook_buffer > 0.0:
 		_try_hook()
-	elif state == State.HOOK and not _input.is_held(Controls.GameButton.HOOK):
+	elif hook.is_pulling() and not _input.is_held(Controls.GameButton.HOOK):
 		_release_hook()
 	if _input.is_just_pressed(Controls.GameButton.CROUCH):
 		_press_crouch()
@@ -389,7 +406,9 @@ func _act() -> void:
 
 
 func _try_jump() -> void:
-	if state == State.HOOK:
+	if hook.is_pulling():
+		if state == State.DASH:
+			velocity = _dash_exit()
 		_release_hook()
 		if not _try_wall_jump():
 			_leave_ground()
@@ -401,6 +420,12 @@ func _try_jump() -> void:
 			if grounded:
 				velocity = _flat(_dash_direction).normalized() * _dash_speed
 		_leave_ground()
+		if _bounce_left > 0.0:
+			var height: float = values.jump_height + _bounce_fall * values.slam_bounce_share
+			height = minf(height, values.slam_bounce_max)
+			_finish_jump(maxf(velocity.y, 0.0) + sqrt(2.0 * values.gravity * height))
+			bounced.emit(height)
+			return
 		_finish_jump(maxf(velocity.y, 0.0) + values.jump_speed())
 		_can_cut_jump = true
 	elif state != State.DASH or _wall_age < WALL_MEMORY_S:
@@ -414,6 +439,7 @@ func _finish_jump(rise: float) -> void:
 	_dash_floor = 0.0
 	_coyote = 0.0
 	_jump_buffer = 0.0
+	_bounce_left = 0.0
 	jumped.emit()
 
 
@@ -451,11 +477,17 @@ func _find_wall() -> bool:
 	return closest < INF
 
 
+## On a rope, a dash redirects the swing: the rope stays and pulls again afterward.
 func _start_dash() -> void:
-	_release_hook()
+	if not hook.is_pulling():
+		_release_hook()
 	dash_charge -= 1.0
 	_dash_direction = _aimed_dash()
-	var speed: float = velocity.length() if grounded else horizontal_speed()
+	if _floor_body != null:
+		# Off a moving floor, the dash builds on the floor's speed.
+		_leave_ground()
+	var is_whole: bool = grounded or hook.is_pulling()
+	var speed: float = velocity.length() if is_whole else horizontal_speed()
 	var room: float = maxf(1.0 - speed / values.dash_soft_cap, 0.0)
 	_dash_speed = maxf(speed + values.dash_boost * room, values.dash_speed)
 	_dash_floor = maxf(speed, values.run_speed)
@@ -492,7 +524,12 @@ func _dash_exit() -> Vector3:
 
 
 func _end_dash() -> void:
-	if grounded:
+	if hook.is_pulling():
+		_leave_ground()
+		_coyote = 0.0
+		_dash_floor = 0.0
+		state = State.HOOK
+	elif grounded:
 		state = State.GROUND
 		if _input.is_held(Controls.GameButton.CROUCH):
 			_start_slide_or_crouch()
@@ -504,6 +541,7 @@ func _end_dash() -> void:
 func _press_crouch() -> void:
 	if grounded:
 		if state == State.DASH:
+			_release_hook()
 			_start_slide_or_crouch()
 		return
 	if state == State.SLAM:
@@ -853,7 +891,7 @@ func _move(motion: Vector3) -> void:
 			elif velocity.dot(normal) < 0.0:
 				# The rest of the tick follows the new surface.
 				motion = motion.slide(normal)
-				_land(normal)
+				_land(normal, hit.get_collider())
 			else:
 				motion = motion.slide(normal)
 			continue
@@ -936,15 +974,17 @@ func _try_ledge(normal: Vector3) -> bool:
 	return true
 
 
-func _land(normal: Vector3) -> void:
+func _land(normal: Vector3, floor_body: Object) -> void:
 	var impact: float = -velocity.y
 	var fall: float = _slam_from - global_position.y
-	velocity = velocity.slide(normal)
 	wall_jumps_left = int(values.wall_jumps)
 	if state == State.HOOK:
 		if chest().distance_to(hook.anchor()) > HOOK_ARRIVE_DISTANCE:
+			velocity = velocity.slide(normal)
 			return
 		_release_hook()
+	_stand_on(floor_body)
+	velocity = velocity.slide(normal)
 	grounded = true
 	floor_normal = normal
 	_can_cut_jump = false
@@ -957,6 +997,8 @@ func _land(normal: Vector3) -> void:
 	var is_slam: bool = state == State.SLAM
 	state = State.GROUND
 	if is_slam:
+		_bounce_left = values.slam_bounce_window_s
+		_bounce_fall = maxf(fall, 0.0)
 		_shockwave(fall)
 	if _input.is_held(Controls.GameButton.CROUCH):
 		_start_slide_or_crouch(maxf(fall, 0.1) * values.slam_slide_bonus if is_slam else 0.0)
@@ -974,6 +1016,7 @@ func _follow_floor() -> void:
 		var normal: Vector3 = hit.get_collision_normal()
 		if _is_floor(normal) and velocity.dot(normal) <= values.ground_release_speed:
 			global_position = from + hit.get_travel()
+			_stand_on(hit.get_collider())
 			if not normal.is_equal_approx(floor_normal):
 				velocity = _redirect(velocity, normal)
 				floor_normal = normal
@@ -983,7 +1026,42 @@ func _follow_floor() -> void:
 		state = State.AIR
 
 
+## Changes what the player stands on, and makes `velocity` relative to it.
+func _stand_on(collider: Object) -> void:
+	var body: Node3D = null
+	var moving: Vector3 = Vector3.ZERO
+	if collider is Vehicle:
+		body = collider
+		moving = (collider as Vehicle).velocity
+	elif collider is RigidBody3D and not (collider as Node).is_in_group(GrappleHook.YANK_GROUP):
+		body = collider
+		moving = (collider as RigidBody3D).linear_velocity
+	if body != _floor_body:
+		velocity += _floor_velocity - moving
+		_floor_body = body
+	_floor_velocity = moving
+
+
+## Moves along with whatever is underfoot.
+func _ride_floor() -> void:
+	if not is_instance_valid(_floor_body):
+		_floor_body = null
+	if _floor_body == null or not grounded:
+		return
+	var body: RID = (_floor_body as PhysicsBody3D).get_rid()
+	var motion: Vector3 = _floor_body.global_transform * _floor_local - global_position
+	# Walls stop the player, but the floor itself must not.
+	_passing[body] = 1.0
+	var hit: PhysicsTestMotionResult3D = _sweep(global_position, motion)
+	_passing.erase(body)
+	global_position += motion if hit == null else hit.get_travel()
+
+
+## Leaving a moving floor keeps its velocity.
 func _leave_ground() -> void:
+	velocity += _floor_velocity
+	_floor_velocity = Vector3.ZERO
+	_floor_body = null
 	if grounded:
 		_coyote = values.coyote_time_s
 	grounded = false

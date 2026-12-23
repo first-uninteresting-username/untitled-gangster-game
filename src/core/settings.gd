@@ -34,6 +34,13 @@ const OPTIONS: Dictionary[String, Dictionary] = {
 		"step": 0.05,
 	},
 	"camera_tilt": { "label": "Camera tilt", "default": 1.0, "min": 0.0, "max": 2.0, "step": 0.05 },
+	"speed_effects": {
+		"label": "Speed effects",
+		"default": 1.0,
+		"min": 0.0,
+		"max": 1.0,
+		"step": 0.05,
+	},
 	"flashing_effects": { "label": "Flashing effects", "default": true },
 	"master_volume": {
 		"label": "Master volume",

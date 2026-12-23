@@ -36,6 +36,7 @@ func _ready() -> void:
 	_build_gaps(Vector3(0.0, 0.0, 60.0))
 	_build_arena(Vector3(-130.0, 0.0, -60.0))
 	_build_crafts()
+	add_child(TimedCourse.new())
 	_add_signs()
 
 
@@ -132,6 +133,7 @@ func _add_signs() -> void:
 		Vector3(70.0, 28.0, 20.0): "Hold {crouch} downhill",
 		Vector3(-60.0, 5.0, 36.0): "Slide-hop: hold {crouch}, {jump} on landing\n{dash}: dash",
 		Vector3(-60.0, 5.5, 110.0): "Hold {crouch} to fit under",
+		Vector3(12.0, 4.0, -12.0): "Timed course: go through the bright rings",
 		Vector3(-40.0, 16.0, 7.0): "{jump} off the walls",
 		Vector3(30.0, 6.0, -20.0): "Low ledges climb themselves",
 		Vector3(0.0, 9.0, 50.0): "Gaps: jump, dash jump, slide jump, hook",

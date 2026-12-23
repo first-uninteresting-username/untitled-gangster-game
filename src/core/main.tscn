@@ -1,8 +1,9 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://src/core/main.gd" id="main"]
 [ext_resource type="PackedScene" path="res://src/player/player.tscn" id="player"]
 [ext_resource type="Script" path="res://src/ui/hud.gd" id="hud"]
+[ext_resource type="Script" path="res://src/ui/speed_lines.gd" id="lines"]
 [ext_resource type="Script" path="res://src/ui/pause_menu.gd" id="menu"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
@@ -36,6 +37,9 @@ directional_shadow_max_distance = 220.0
 
 [node name="Player" parent="." instance=ExtResource("player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 5)
+
+[node name="SpeedLines" type="CanvasLayer" parent="."]
+script = ExtResource("lines")
 
 [node name="Hud" type="CanvasLayer" parent="."]
 script = ExtResource("hud")

@@ -1,9 +1,10 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/player/player_body.gd" id="body"]
 [ext_resource type="Script" path="res://src/player/player_camera.gd" id="camera"]
 [ext_resource type="Script" path="res://src/player/player_visual.gd" id="visual"]
 [ext_resource type="Script" path="res://src/player/player_feedback.gd" id="feedback"]
+[ext_resource type="Script" path="res://src/player/player_effects.gd" id="effects"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/capsule.tscn" id="capsule"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/box.tscn" id="box"]
 
@@ -45,3 +46,6 @@ mesh = SubResource("rope_mesh")
 
 [node name="Feedback" type="Node" parent="."]
 script = ExtResource("feedback")
+
+[node name="Effects" type="Node3D" parent="."]
+script = ExtResource("effects")

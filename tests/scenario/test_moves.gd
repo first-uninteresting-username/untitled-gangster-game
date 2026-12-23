@@ -444,3 +444,27 @@ func test_dash_still_adds_speed_when_already_fast() -> void:
 		Vector3(0.0, 0.0, -35.0),
 	)
 	assert_gt(run.horizontal_speed(), 40.0)
+
+
+## In real ticks: the engine moves a craft's collider only when physics steps.
+func test_a_moving_floor_carries_the_player_and_its_speed() -> void:
+	var ride: TestCraft = craft(Vector3(0.0, 20.0, 0.0), 60.0, 20.0)
+	await settle()
+	PlayerInput.start_replay(InputRecording.new())
+	ride.set_physics_process(true)
+	await wait_physics_frames(3)
+	_reset(ride.seat_position() + Vector3.UP * 0.05, ride.velocity)
+	player.set_physics_process(true)
+	await wait_physics_frames(240)
+	assert_true(player.grounded)
+	assert_lt(player.global_position.distance_to(ride.seat_position()), 0.6, "stayed on top")
+	var recording: InputRecording = InputRecording.new()
+	var frame: InputFrame = InputFrame.new()
+	hold(frame, BUTTONS.JUMP)
+	frame.pressed = frame.held
+	recording.frames.append(frame)
+	PlayerInput.start_replay(recording)
+	await wait_physics_frames(15)
+	assert_false(player.grounded)
+	assert_almost_eq(player.horizontal_speed(), 20.0, 0.5)
+	PlayerInput.stop_replay()

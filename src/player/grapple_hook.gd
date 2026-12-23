@@ -17,6 +17,9 @@ const YANK_GROUP: StringName = &"hook_yank"
 ## World geometry under the crosshair wins over a light object further away than this share of
 ## the assist angle.
 const CENTER_ASSIST_SHARE: float = 0.4
+## How far away the "too far" marker still appears, as a multiple of the range.
+const FAR_SHARE: float = 2.5
+
 const ASSIST_RINGS: int = 3
 const ASSIST_RAYS_PER_RING: int = 8
 
@@ -42,6 +45,9 @@ class Target:
 
 	## Something stands between the player and the point under the crosshair.
 	var is_blocked: bool = false
+
+	## Nothing is in range, but [member point] shows a surface that is only too far away.
+	var is_too_far: bool = false
 
 
 var target: Target = Target.new()
@@ -116,6 +122,21 @@ func tick(player: PlayerBody, delta: float) -> bool:
 
 ## Updates [member target] from the player's view.
 func aim(player: PlayerBody) -> void:
+	_find_target(player)
+	if target.kind != Kind.NONE:
+		return
+	var origin: Vector3 = player.view_origin()
+	var end: Vector3 = origin - player.view_basis().z * _values.hook_range * FAR_SHARE
+	var hit: Dictionary = _ray(player, origin, end)
+	# Distant street would light the marker up all the time.
+	if hit.is_empty() or (hit["normal"] as Vector3).y > ASSIST_MAX_FLOOR:
+		return
+	if player.chest().distance_to(hit["position"]) > _values.hook_range:
+		target.is_too_far = true
+		target.point = hit["position"]
+
+
+func _find_target(player: PlayerBody) -> void:
 	target = Target.new()
 	var view: Basis = player.view_basis()
 	var forward: Vector3 = -view.z

@@ -45,6 +45,7 @@ func _draw_all() -> void:
 	_draw_hook(player)
 	_draw_crosshair()
 	_draw_meters(player)
+	_draw_course()
 	if player.vehicle_in_reach() != null:
 		_draw_prompt(Controls.GameButton.INTERACT, "take over")
 	elif player.vehicle != null:
@@ -77,6 +78,9 @@ func _draw_hook(player: PlayerBody) -> void:
 	if is_attached:
 		kind = hook.attached
 		at = hook.anchor()
+	if hook.target.is_too_far and not is_attached:
+		_draw_too_far(player)
+		return
 	if kind == GrappleHook.Kind.NONE or player.camera.is_position_behind(at):
 		return
 	var center: Vector2 = player.camera.unproject_position(at)
@@ -105,6 +109,28 @@ func _draw_hook(player: PlayerBody) -> void:
 		_canvas.draw_line(center - arm, center + arm, color, 2.5, true)
 		arm.x = -arm.x
 		_canvas.draw_line(center - arm, center + arm, color, 2.5, true)
+
+
+## A dim ring with the distance: something is there, but out of range.
+func _draw_too_far(player: PlayerBody) -> void:
+	var point: Vector3 = player.hook.target.point
+	if player.camera.is_position_behind(point):
+		return
+	var center: Vector2 = player.camera.unproject_position(point)
+	_canvas.draw_arc(center, 14.0, 0.0, TAU, 32, DIM, 1.5, true)
+	var distance: String = "%d m" % roundi(player.chest().distance_to(point))
+	_draw_text(center + Vector2(20.0, 5.0), distance, 13)
+
+
+## The timed course: the running time while on it, otherwise the last and best time.
+func _draw_course() -> void:
+	var course: TimedCourse = (get_tree().get_first_node_in_group(TimedCourse.GROUP) as TimedCourse)
+	if course == null or course.status().is_empty():
+		return
+	var text: String = course.status()
+	var font: Font = _canvas.get_theme_default_font()
+	var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	_draw_text(Vector2((_canvas.size.x - width) / 2.0, 48.0), text, 24)
 
 
 func _draw_meters(player: PlayerBody) -> void:

@@ -26,7 +26,12 @@ Everything runs through `just` inside the Nix dev shell. If `just` is not on `PA
 
 The target layout is in `SPEC.md` section 13. Create a directory when its first real file lands.
 
-- `src/core/`: shared systems. `Tags` holds the tag matching rules.
+- `src/core/`: shared systems. Autoloads: `Events` (cross-system signals), `Clock` (the only owner of time scale),
+  `Content` (entries by ID and tag), `Tuning` (live-editable numbers).
+- `src/player/`: `PlayerInput` (autoload) samples, records and replays input. `PlayerBody` is the player.
+- `src/debug/`: the `Debug` autoload. Add a console command with `Debug.commands.register`.
+- `content/`: `base/` is the base game's pack, `schemas/` has one schema per content type. List every new file in
+  `base/mod.json`.
 - `tests/unit/`: GUT tests named `test_*.gd`, extending `GutTest`.
 - `addons/gut/`: vendored GUT 9.7.1. Do not edit it; replace the whole directory to upgrade.
 - `docs/decisions.md`: record any change to a design default here, with the reason.
@@ -34,6 +39,7 @@ The target layout is in `SPEC.md` section 13. Create a directory when its first 
 
 ## Conventions
 
+- Simulation code reads `PlayerInput.current`, never `Input`. Otherwise replays break.
 - Untyped GDScript declarations are errors. Type everything, including loop variables.
 - Commit the `.uid` and `.import` files that Godot generates next to sources. Never commit `.godot/`.
 - Prefer small text scenes and code over large scenes, so diffs stay reviewable.

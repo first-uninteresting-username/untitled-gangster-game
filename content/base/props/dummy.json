@@ -1,0 +1,15 @@
+{
+  "id": "base:dummy",
+  "type": "prop",
+  "tags": [
+    "prop.dummy"
+  ],
+  "asset": "base:placeholder/capsule",
+  "shape": "capsule",
+  "size": [
+    0.8,
+    1.8,
+    0.8
+  ],
+  "mass_kg": 70
+}

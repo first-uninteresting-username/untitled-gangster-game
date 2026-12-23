@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "asset",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+:[a-z0-9_/]+$"
+    },
+    "type": {
+      "const": "asset"
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$"
+      }
+    },
+    "scene": {
+      "type": "string",
+      "pattern": "^(res|user)://.+\\.(tscn|scn|glb)$"
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "tags",
+    "scene"
+  ],
+  "additionalProperties": false
+}

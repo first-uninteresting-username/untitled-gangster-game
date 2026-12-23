@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "prop",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+:[a-z0-9_/]+$"
+    },
+    "type": {
+      "const": "prop"
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$"
+      }
+    },
+    "asset": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+:[a-z0-9_/]+$"
+    },
+    "shape": {
+      "description": "Collision shape, centered on the origin",
+      "type": "string",
+      "enum": [
+        "box",
+        "capsule",
+        "cylinder"
+      ]
+    },
+    "size": {
+      "description": "Width, height and depth in meters",
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      }
+    },
+    "mass_kg": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "tags",
+    "asset",
+    "shape",
+    "size",
+    "mass_kg"
+  ],
+  "additionalProperties": false
+}

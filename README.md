@@ -3,7 +3,7 @@
 A single-player, open-world FPS/TPS in a dense low-poly city, with fast movement, a grappling hook and escalating
 chaos. The name is a placeholder.
 
-**Status:** early setup. There is no gameplay yet. The full design is in [SPEC.md](SPEC.md).
+**Status:** foundation only: a gray-box room to fly through and debug tools. There is no gameplay yet. The full design is in [SPEC.md](SPEC.md).
 
 ## Development
 
@@ -20,6 +20,17 @@ just export      # build Linux and Windows releases into build/
 ```
 
 Run `just` to list every command.
+
+### Debug tools
+
+On in development builds. For a release build, add `-- --debug-tools` to its command line.
+
+| Key | Tool |
+| --- | --- |
+| `` ` `` | Console; type `help` for the commands |
+| F1, F2, F3 | State overlay, live tuning, speed graph |
+| F4 | Noclip |
+| F5, F6 | Record input, replay it |
 
 ## Built with
 

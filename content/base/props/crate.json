@@ -1,0 +1,15 @@
+{
+  "id": "base:crate",
+  "type": "prop",
+  "tags": [
+    "prop.physics"
+  ],
+  "asset": "base:placeholder/box",
+  "shape": "box",
+  "size": [
+    1,
+    1,
+    1
+  ],
+  "mass_kg": 60
+}

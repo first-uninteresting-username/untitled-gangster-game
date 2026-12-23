@@ -1,0 +1,8 @@
+{
+  "id": "base:placeholder/box",
+  "type": "asset",
+  "tags": [
+    "asset.placeholder"
+  ],
+  "scene": "res://assets/placeholder/box.tscn"
+}

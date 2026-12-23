@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "mod",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "game_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+$"
+      }
+    },
+    "load_order": {
+      "type": "integer"
+    },
+    "files": {
+      "description": "Every content file, relative to this manifest",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_/]+\\.json$"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "game_version",
+    "dependencies",
+    "load_order",
+    "files"
+  ],
+  "additionalProperties": false
+}

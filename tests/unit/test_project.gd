@@ -26,6 +26,19 @@ func test_main_scene_starts() -> void:
 	assert_true(main.is_node_ready())
 
 
+func test_event_parameters_are_typed() -> void:
+	for info: Dictionary in (load("res://src/core/events.gd") as Script).get_script_signal_list():
+		for parameter: Dictionary in info["args"]:
+			assert_ne(parameter["type"], TYPE_NIL, "%s.%s" % [info["name"], parameter["name"]])
+
+
+func test_only_the_clock_changes_the_time_scale() -> void:
+	var assignment: RegEx = RegEx.create_from_string("Engine\\.time_scale\\s*[-+*/]?=[^=]")
+	for path: String in _find("res://src"):
+		if path.get_extension() == "gd" and path != "res://src/core/clock.gd":
+			assert_null(assignment.search(FileAccess.get_file_as_string(path)), path)
+
+
 func _find(dir: String) -> Array[String]:
 	var found: Array[String] = []
 	for file: String in DirAccess.get_files_at(dir):

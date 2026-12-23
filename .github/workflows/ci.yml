@@ -40,3 +40,40 @@ jobs:
           path: build/${{ matrix.target }}/
           if-no-files-found: error
           retention-days: 14
+
+  # The spec requires a Windows build that starts, which only Windows can show.
+  smoke-windows:
+    needs: export
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: untitled-gangster-game-windows
+          path: build
+      - run: timeout 120 build/untitled-gangster-game.exe --headless --quit-after 60 --log-file "$RUNNER_TEMP/game.log"
+      - run: |
+          cat "$RUNNER_TEMP/game.log"
+          grep -q '^Started ' "$RUNNER_TEMP/game.log"
+          ! grep -q 'ERROR' "$RUNNER_TEMP/game.log"
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [check, export, smoke-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Artifacts do not keep the executable bit.
+          chmod +x untitled-gangster-game-linux/*.x86_64
+          tar -czf untitled-gangster-game-linux.tar.gz untitled-gangster-game-linux
+          zip -r untitled-gangster-game-windows.zip untitled-gangster-game-windows
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes ./*.tar.gz ./*.zip

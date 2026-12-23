@@ -4,7 +4,7 @@ A single-player, open-world FPS/TPS in a dense low-poly city, with fast movement
 chaos. The name is a placeholder.
 
 **Status:** a gray-box playground with the movement (dash, slide, slam, wall jump, hook, slow motion) and a first fight:
-two weapons, melee, cops, death, and souls to win back. The full design is in [SPEC.md](SPEC.md).
+three weapons, melee, cops, death, and souls to win back. The full design is in [SPEC.md](SPEC.md).
 
 ## Development
 

@@ -14,6 +14,8 @@ func _ready() -> void:
 	var synth: Synth = Synth.new(2)
 	_add(&"pistol", synth.bang(0.42, 0.5, 105.0), 1.0)
 	_add(&"pistol_alt", synth.bang(0.75, 0.6, 62.0), 4.0)
+	_add(&"smg", synth.bang(0.16, 0.55, 130.0), -3.0)
+	_add(&"smg_alt", synth.bang(0.16, 0.7, 115.0), -2.0)
 	_add(&"shotgun", synth.bang(0.6, 0.3, 72.0), 4.0)
 	_add(&"shotgun_alt", synth.bang(0.9, 0.2, 48.0), 6.0)
 	_add(&"cop_shot", synth.bang(0.2, 0.45, 210.0), -4.0)

@@ -14,14 +14,21 @@ const PIP_GAP: float = 6.0
 
 ## Seconds for the flash when slow motion starts.
 const FLASH_S: float = 0.25
+const GAIN_S: float = 0.9
 
 var _flash: float = 0.0
 var _was_slow: bool = false
+
+# The part of the slow-motion meter that a kill just gave, and how long it still shows.
+var _gain: float = 0.0
+var _gain_left: float = 0.0
+var _last_meter: float = 1.0
 
 
 func _process(delta: float) -> void:
 	super(delta)
 	_flash = maxf(_flash - delta / Engine.time_scale / FLASH_S, 0.0)
+	_gain_left -= delta / Engine.time_scale
 
 
 func _draw_all() -> void:
@@ -30,7 +37,7 @@ func _draw_all() -> void:
 		return
 	_draw_slow_motion_tint(player)
 	_draw_hook(player)
-	_draw_crosshair()
+	_draw_crosshair(player)
 	_draw_meters(player)
 	_draw_course()
 	if player.vehicle_in_reach() != null:
@@ -50,10 +57,24 @@ func _draw_slow_motion_tint(player: PlayerBody) -> void:
 		_canvas.draw_rect(Rect2(Vector2.ZERO, _canvas.size), Color(INK, _flash * 0.25))
 
 
-func _draw_crosshair() -> void:
+## Red on a target. When a near miss bends to someone, corners show whom.
+func _draw_crosshair(player: PlayerBody) -> void:
 	var center: Vector2 = _canvas.size / 2.0
+	var aim: PlayerCombat.Aim = player.combat.aim
 	_canvas.draw_circle(center, 3.5, SHADE)
-	_canvas.draw_circle(center, 2.0, INK)
+	_canvas.draw_circle(center, 2.0, BLOCKED_COLOR if aim.target != null else INK)
+	if player.aim_share > 0.0:
+		var gap: float = lerpf(26.0, 11.0, player.aim_share)
+		var color: Color = Color(INK, player.aim_share * 0.8)
+		for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			_canvas.draw_line(center + side * gap, center + side * (gap + 9.0), color, 2.0, true)
+	if not aim.is_assisted or player.camera.is_position_behind(aim.point):
+		return
+	var at: Vector2 = player.camera.unproject_position(aim.point)
+	for corner: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+		var tip: Vector2 = at + corner * 13.0
+		_canvas.draw_line(tip, tip - Vector2(corner.x * 7.0, 0.0), BLOCKED_COLOR, 2.0, true)
+		_canvas.draw_line(tip, tip - Vector2(0.0, corner.y * 7.0), BLOCKED_COLOR, 2.0, true)
 
 
 ## A ring means the hook pulls you there; a diamond means it yanks the target to you.
@@ -129,7 +150,19 @@ func _draw_meters(player: PlayerBody) -> void:
 		_draw_bar(pip, fill, INK if fill >= 1.0 else DIM)
 	at.y -= 44.0
 	_draw_text(at + Vector2(0.0, 36.0), "DASH", 13)
-	_draw_bar(Rect2(at, METER), player.slow_motion.meter, YANK_COLOR)
+	var meter: float = player.slow_motion.meter
+	# Refilling is slow, so a jump can only be the reward for a kill.
+	if meter - _last_meter > 0.03:
+		_gain = meter - _last_meter
+		_gain_left = GAIN_S
+	_last_meter = meter
+	_draw_bar(Rect2(at, METER), meter, YANK_COLOR)
+	if _gain_left > 0.0:
+		var fade: float = _gain_left / GAIN_S
+		var from: Vector2 = at + Vector2(METER.x * maxf(meter - _gain, 0.0), -3.0)
+		_canvas.draw_rect(Rect2(from, Vector2(METER.x * _gain, METER.y + 6.0)), Color(INK, fade))
+		var text: String = "+%d%%" % roundi(_gain * 100.0)
+		_draw_text(at + Vector2(METER.x + 12.0, 11.0), text, 20, Color(YANK_COLOR, fade))
 	_draw_text(at + Vector2(0.0, -8.0), "SLOW MOTION", 13)
 	var speed: String = "%d" % roundi(player.velocity.length())
 	_draw_text(Vector2(_canvas.size.x - MARGIN - 110.0, _canvas.size.y - MARGIN), speed, 40)

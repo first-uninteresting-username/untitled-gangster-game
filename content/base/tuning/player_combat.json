@@ -13,7 +13,7 @@
     "heal_radius": 5,
     "heal_push": 8,
     "respawn_s": 2.2,
-    "fire_buffer_s": 0.12,
+    "fire_buffer_s": 0.18,
     "switch_s": 0.12,
     "holstered_reload": 0.5,
     "reload_window_start": 0.5,
@@ -36,6 +36,12 @@
     "barrel_damage": 110,
     "barrel_push": 17,
     "barrel_fuse_s": 0.12,
-    "barrel_self_share": 0.2
+    "barrel_self_share": 0.2,
+    "aim_spread": 0.4,
+    "assist_range": 90,
+    "assist_bend_deg": 2.5,
+    "assist_snap_deg": 9,
+    "assist_snap_s": 0.16,
+    "assist_follow": 0.7
   }
 }

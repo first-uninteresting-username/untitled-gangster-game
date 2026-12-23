@@ -74,6 +74,9 @@
     "slow_motion_scale": 0.3,
     "slow_motion_duration_s": 6,
     "slow_motion_refill_s": 10,
-    "slow_motion_kill_gain": 0.15
+    "slow_motion_kill_gain": 0.35,
+    "aim_time_s": 0.12,
+    "aim_zoom": 0.62,
+    "aim_look": 0.62
   }
 }

@@ -19,6 +19,9 @@ const STRAFE_TILT: float = deg_to_rad(1.6)
 const SPEED_FOV: float = 16.0
 const SLIDE_FOV: float = 6.0
 const DASH_FOV: float = 10.0
+
+## Third person shows more of the street anyway, and a wide view shrinks the body.
+const THIRD_PERSON_FOV: float = -14.0
 const FOV_MAX: float = 150.0
 const FULL_FOV_SPEED: float = 45.0
 const SHAKE_METERS: float = 0.12
@@ -124,8 +127,12 @@ func _update_fov(delta: float) -> void:
 		target += SLIDE_FOV
 	elif _body.state == PlayerBody.State.DASH:
 		target += DASH_FOV
+	if _body.third_person:
+		target += THIRD_PERSON_FOV
 	_fov_kick = lerpf(_fov_kick, target, _blend(FOV_RATE, delta))
-	var horizontal: float = deg_to_rad(minf(Settings.number("fov") + _fov_kick, FOV_MAX))
+	var wide: float = minf(Settings.number("fov") + _fov_kick, FOV_MAX)
+	var zoom: float = lerpf(1.0, _body.values.aim_zoom, smoothstep(0.0, 1.0, _body.aim_share))
+	var horizontal: float = deg_to_rad(wide * zoom)
 	fov = rad_to_deg(2.0 * atan(tan(horizontal / 2.0) * 9.0 / 16.0))
 
 

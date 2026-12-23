@@ -2,6 +2,21 @@
 
 Changes to design defaults in `SPEC.md`, and technical choices it leaves open. Newest first.
 
+## 2026-12-23: aiming, after the owner's second playtest
+
+- **The right mouse button takes aim** (owner). It zooms in, narrows the spread to 40% and slows the view. The
+  alternative fire moved to the middle mouse button and D-pad right.
+- **The Typewriter fills the SMG slot,** because the owner missed an automatic weapon. The other two fire once per press.
+  Its alternative fire doubles the rate for a much wider spread.
+- **Aim assist helps with shooting, on every device** (owner: "should be better"). A shot within 2.5 degrees of a body
+  bends onto it, and corners on the screen show whom it will hit. Taking aim pulls the view to someone within
+  9 degrees. On a controller, the view also follows them and turns slower. It never picks the head. The option is now a
+  strength, and 0 turns all of it off.
+- **A kill refills 35% of the slow-motion meter** instead of 15%, and the meter shows it. The owner had not noticed it.
+- **In third person, the body holds the weapon and turns to where it runs.** It faces the crosshair only while it fights.
+- **Named keys follow the system, letters follow their position.** Someone who swapped Caps Lock and Esc gets that in the
+  game too.
+
 ## 2026-12-23: the fight after the owner's first playtest
 
 The owner: "Weapons are weak and ugly and unfun, police is dumb and ugly."

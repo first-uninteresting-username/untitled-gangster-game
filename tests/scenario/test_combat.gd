@@ -12,8 +12,8 @@ func test_pistol_kills_a_cop_and_pays_souls_once() -> void:
 	var health: float = cop.health.current
 	await play(
 		1.0,
-		func(_t: float, frame: InputFrame) -> void:
-			hold(frame, BUTTONS.FIRE),
+		func(t: float, frame: InputFrame) -> void:
+			tap(frame, BUTTONS.FIRE, t),
 	)
 	assert_false(is_instance_valid(cop) and not cop.is_queued_for_deletion())
 	assert_signal_emit_count(Events, "killed", 1)
@@ -264,8 +264,8 @@ func test_props_break() -> void:
 	look_at_point(prop.global_position)
 	await play(
 		0.8,
-		func(_t: float, frame: InputFrame) -> void:
-			hold(frame, BUTTONS.FIRE),
+		func(t: float, frame: InputFrame) -> void:
+			tap(frame, BUTTONS.FIRE, t),
 	)
 	assert_signal_emit_count(Events, "killed", 1)
 	assert_false(law.is_alert, "props are not people")

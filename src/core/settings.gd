@@ -22,7 +22,7 @@ const OPTIONS: Dictionary[String, Dictionary] = {
 		"step": 0.05,
 	},
 	"invert_look": { "label": "Invert vertical look", "default": false },
-	"aim_assist": { "label": "Controller aim assist", "default": true },
+	"aim_assist": { "label": "Aim assist", "default": 1.0, "min": 0.0, "max": 1.5, "step": 0.05 },
 	"vibration": { "label": "Vibration", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.05 },
 	"toggle_crouch": { "label": "Crouch: toggle instead of hold", "default": false },
 	"hold_slow_motion": { "label": "Slow motion: hold instead of toggle", "default": false },

@@ -78,6 +78,10 @@ var slow_motion_duration_s: float
 var slow_motion_refill_s: float
 var slow_motion_kill_gain: float
 
+var aim_time_s: float
+var aim_zoom: float
+var aim_look: float
+
 
 func _init() -> void:
 	for path: String in Tuning.paths():

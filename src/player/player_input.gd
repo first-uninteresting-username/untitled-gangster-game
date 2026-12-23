@@ -13,7 +13,7 @@ const STICK_RADIANS_PER_S: float = 4.0
 ## How far a stick must move to count as switching to the controller. Above typical drift.
 const DEVICE_SWITCH_THRESHOLD: float = 0.5
 
-## Controller aim assist: how much a hook target near the crosshair slows the stick.
+## Controller aim assist: how much a target near the crosshair slows the stick.
 const AIM_FRICTION: float = 0.55
 
 ## The input for the current physics tick.
@@ -29,6 +29,9 @@ var is_gamepad: bool = false
 
 ## Set by the player when something to aim at is near the crosshair.
 var is_near_target: bool = false
+
+## Below 1 while the player takes aim, so the zoomed view does not turn too fast.
+var look_scale: float = 1.0
 
 var _mouse_pixels: Vector2 = Vector2.ZERO
 
@@ -138,7 +141,7 @@ func _look(mouse_pixels: Vector2, stick: Vector2) -> Vector2:
 	var look: Vector2 = -(
 		mouse_pixels * MOUSE_RADIANS_PER_PIXEL * Settings.number("mouse_sensitivity")
 	)
-	look -= stick
+	look = (look - stick) * look_scale
 	if Settings.flag("invert_look"):
 		look.y = -look.y
 	return look
@@ -150,7 +153,8 @@ func _stick_look() -> Vector2:
 	# Squared response for fine aim. Tick rate is constant in real time, whatever the time scale.
 	stick *= stick.length() * STICK_RADIANS_PER_S / Engine.physics_ticks_per_second
 	stick *= Settings.number("stick_sensitivity")
-	return stick * AIM_FRICTION if is_near_target and Settings.flag("aim_assist") else stick
+	var assist: float = minf(Settings.number("aim_assist"), 1.0) if is_near_target else 0.0
+	return stick * lerpf(1.0, AIM_FRICTION, assist)
 
 
 func _advance_replay() -> void:

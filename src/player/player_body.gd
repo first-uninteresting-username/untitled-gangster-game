@@ -110,6 +110,10 @@ var yaw: float = 0.0
 var pitch: float = 0.0
 var third_person: bool = false
 
+## Holding the aim button, and how far the view has moved in, from 0 to 1.
+var is_aiming: bool = false
+var aim_share: float = 0.0
+
 var state: State = State.AIR
 var grounded: bool = false
 var floor_normal: Vector3 = Vector3.UP
@@ -207,6 +211,7 @@ func _physics_process(_delta: float) -> void:
 		input = InputFrame.new()
 		input.look = PlayerInput.current.look
 	simulate(input, 1.0 / Engine.physics_ticks_per_second)
+	PlayerInput.look_scale = lerpf(1.0, values.aim_look, aim_share)
 	PlayerInput.is_near_target = hook.target.kind > GrappleHook.Kind.PULL
 
 
@@ -218,6 +223,8 @@ func simulate(input: InputFrame, real_delta: float) -> void:
 	pitch = clampf(pitch + input.look.y, -MAX_PITCH, MAX_PITCH)
 	if input.is_just_pressed(Controls.GameButton.CAMERA_TOGGLE):
 		third_person = not third_person
+	is_aiming = input.is_held(Controls.GameButton.AIM)
+	aim_share = move_toward(aim_share, float(is_aiming), real_delta / values.aim_time_s)
 	slow_motion.tick(input.is_just_pressed(Controls.GameButton.SLOW_MOTION), real_delta)
 	var delta: float = real_delta * Engine.time_scale
 	_tick_timers(real_delta, delta)
@@ -275,7 +282,9 @@ func view_origin() -> Vector3:
 
 
 func boom_offset() -> Vector3:
-	return CameraBoom.SHOULDER if vehicle == null else CameraBoom.VEHICLE_SHOULDER
+	if vehicle != null:
+		return CameraBoom.VEHICLE_SHOULDER
+	return CameraBoom.SHOULDER.lerp(CameraBoom.AIM_SHOULDER, smoothstep(0.0, 1.0, aim_share))
 
 
 ## Bodies that the player's own aim and camera ignore.

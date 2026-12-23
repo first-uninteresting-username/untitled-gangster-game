@@ -52,6 +52,9 @@ const COVER: Dictionary[Vector3, bool] = {
 	Vector3(-20.0, 0.0, -70.0): false,
 	Vector3(20.0, 0.0, -78.0): false,
 }
+const COMBAT_SIGN: String = (
+	"{fire}: shoot   {aim}: take aim\n{alt_fire}: trick shot   {melee}: punch or deflect"
+)
 const COVER_SIZE: Vector3 = Vector3(5.0, 1.0, 0.9)
 
 ## Red barrels next to where cops like to hide.
@@ -265,7 +268,7 @@ func _add_signs() -> void:
 		Vector3(30.0, 6.0, -20.0): "Low ledges climb themselves",
 		Vector3(0.0, 9.0, 50.0): "Gaps: jump, dash jump, slide jump, hook",
 		Vector3(-130.0, 7.0, -40.0): "{hook}: yank a dummy\n{crouch} in the air: slam",
-		Vector3(-14.0, 6.0, -16.0): "{fire}, {alt_fire}: shoot\n{melee}: punch or deflect",
+		Vector3(-14.0, 6.0, -16.0): COMBAT_SIGN,
 		Vector3(0.0, 5.0, 15.0): "{hook} onto a craft, then {interact}\n{slow_motion}: slow motion",
 	}
 	for at: Vector3 in signs:

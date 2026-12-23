@@ -14,6 +14,7 @@
     "assets/placeholder_capsule.json",
     "assets/placeholder_cylinder.json",
     "assets/shotgun.json",
+    "assets/tommy_gun.json",
     "npcs/baton_cop.json",
     "npcs/beat_cop.json",
     "props/barrel.json",
@@ -25,6 +26,7 @@
     "tuning/player_combat.json",
     "tuning/player_movement.json",
     "weapons/pistol.json",
-    "weapons/pump_shotgun.json"
+    "weapons/pump_shotgun.json",
+    "weapons/tommy_gun.json"
   ]
 }

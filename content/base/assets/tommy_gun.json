@@ -1,0 +1,8 @@
+{
+  "id": "base:model/tommy_gun",
+  "type": "asset",
+  "tags": [
+    "asset.model"
+  ],
+  "scene": "res://assets/models/tommy_gun.glb"
+}

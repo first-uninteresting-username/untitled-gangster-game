@@ -2,7 +2,8 @@ class_name CameraBoom
 ## Places the over-the-shoulder camera. The simulation aims from the same place that is drawn.
 
 const RADIUS: float = 0.2
-const SHOULDER: Vector3 = Vector3(0.65, 0.25, 3.4)
+const SHOULDER: Vector3 = Vector3(0.8, 0.4, 3.9)
+const AIM_SHOULDER: Vector3 = Vector3(0.8, 0.3, 2.6)
 const VEHICLE_SHOULDER: Vector3 = Vector3(0.0, 2.0, 9.0)
 
 

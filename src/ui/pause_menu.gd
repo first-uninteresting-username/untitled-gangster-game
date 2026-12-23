@@ -248,7 +248,7 @@ func _start_capture(action: StringName, controller: bool) -> void:
 
 func _capture(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	var is_cancel: bool = key != null and key.pressed and key.physical_keycode == KEY_ESCAPE
+	var is_cancel: bool = key != null and key.pressed and Controls.key_of(key) == KEY_ESCAPE
 	if is_cancel and (_waiting_for != &"pause" or _waiting_on_controller):
 		_stop_capture()
 		return

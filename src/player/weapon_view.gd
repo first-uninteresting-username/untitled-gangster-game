@@ -4,9 +4,12 @@ extends Node3D
 ## only reads [PlayerCombat], and never turns the view, so the crosshair stays true.
 
 const HIP: Vector3 = Vector3(0.22, -0.2, -0.46)
-## In the hand of the body's straight arm, from the shoulder.
-const SHOULDER: Vector3 = Vector3(0.335, 1.14, 0.0)
-const ARM: float = 0.5
+## Taking aim: the sights just below the crosshair.
+const SIGHTS: Vector3 = Vector3(0.0, -0.155, -0.4)
+
+## In third person, weapons are a little too big, to be seen at all.
+const BODY_SCALE: float = 1.3
+const SHELL_BURSTS: int = 8
 
 ## Models have their real size, which fills too much of a wide first-person view.
 const VIEW_SCALE: float = 0.72
@@ -41,7 +44,8 @@ class Model:
 var _models: Dictionary[String, Model] = { }
 var _model: Model = null
 var _flash: MuzzleFlash = MuzzleFlash.new()
-var _shells: CPUParticles3D = CPUParticles3D.new()
+var _shells: Array[CPUParticles3D] = []
+var _next_shell: int = 0
 var _glow: MeshInstance3D = MeshInstance3D.new()
 var _recoil: float = 0.0
 var _recoil_speed: float = 0.0
@@ -59,13 +63,15 @@ var _last_look: Vector2 = Vector2.ZERO
 var _lag: Vector2 = Vector2.ZERO
 
 @onready var _body: PlayerBody = get_parent()
+@onready var _visual: PlayerVisual = $"../Visual"
 
 
 func _ready() -> void:
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_flash)
-	_build_shells()
+	for i: int in SHELL_BURSTS:
+		_shells.append(_build_shells())
 	_build_glow()
 	_connect_combat.call_deferred()
 
@@ -101,15 +107,13 @@ func _place(combat: PlayerCombat, delta: float) -> void:
 	var place: Vector3 = Vector3.ZERO
 	var turn: Vector3 = Vector3.ZERO
 	if _body.third_person:
-		var at: Vector3 = _body.get_global_transform_interpolated().origin
-		var low: float = _body.eye_height() + PlayerBody.EYE_BELOW_TOP - PlayerBody.STAND_HEIGHT
-		frame = Transform3D(_body.view_basis(), at + Vector3.UP * low)
-		frame.origin += SHOULDER.rotated(Vector3.UP, _body.yaw)
-		place = Vector3.FORWARD * ARM
+		# The arm does the moving.
+		frame = _visual.grip()
 	else:
-		place = HIP
+		var sighted: float = smoothstep(0.0, 1.0, _body.aim_share)
+		place = HIP.lerp(SIGHTS, sighted)
 		var stride: float = clampf(_body.horizontal_speed() / 11.0, 0.0, 1.0)
-		stride *= float(_body.grounded)
+		stride *= float(_body.grounded) * (1.0 - 0.8 * sighted)
 		place += Vector3(sin(_time * 8.0), -absf(cos(_time * 8.0)), 0.0) * SWAY * stride
 		# The weapon follows the view a little late.
 		var look: Vector2 = Vector2(_body.yaw, _body.pitch)
@@ -124,10 +128,13 @@ func _place(combat: PlayerCombat, delta: float) -> void:
 	place += shake + Vector3(-0.05, 0.03, 0.05) * charge
 	place += Vector3(0.0, -0.07 * reload - 0.35 * _raise, 0.2 * _recoil)
 	var sweep: float = sin(_swing * PI)
-	place += Vector3(-0.34, 0.1, -0.3) * sweep
+	if not _body.third_person:
+		place += Vector3(-0.34, 0.1, -0.3) * sweep
+	else:
+		sweep = 0.0
 	turn += Vector3(0.75 * _recoil - 0.9 * _raise, 1.0 * sweep, _roll * _recoil + 1.1 * sweep)
 	turn += Vector3(0.35, 0.25, 0.75) * reload
-	var size: float = 1.0 if _body.third_person else VIEW_SCALE
+	var size: float = BODY_SCALE if _body.third_person else VIEW_SCALE
 	var pose: Basis = Basis.from_euler(turn) * Basis.from_scale(Vector3.ONE * size)
 	global_transform = frame * Transform3D(pose, place)
 	_flash.global_transform = Transform3D(global_basis.orthonormalized(), muzzle())
@@ -202,9 +209,12 @@ func _on_fired(weapon: Weapon, is_alt: bool) -> void:
 	_roll = randf_range(-0.5, 0.5)
 	_since_shot = 0.0
 	_has_ejected = _model.pump == null
+	if _model.pump == null and _model.cylinder == null:
+		_eject(1)
 	_cylinder_target += TAU / CHAMBERS
 	_body.camera.shake(0.12 + strength * 0.3)
-	_flash.fire(0.65 + strength * 0.55)
+	# Close to the eye, a full flash would hide the target.
+	_flash.fire((0.65 + strength * 0.55) * lerpf(1.0, 0.5, _body.aim_share))
 
 
 ## A revolver throws out all its shells at once.
@@ -216,12 +226,19 @@ func _on_reload_pressed(result: Weapon.ReloadPress) -> void:
 
 
 func _eject(count: int) -> void:
-	_shells.amount = count
-	_shells.global_position = _model.eject.global_position
-	_shells.restart()
+	var shells: CPUParticles3D = _shells[_next_shell]
+	_next_shell = (_next_shell + 1) % SHELL_BURSTS
+	shells.amount = count
+	shells.global_position = _model.eject.global_position
+	shells.direction = global_basis.x + Vector3.UP
+	# Next to the eye they would look like barrels.
+	shells.scale_amount_min = lerpf(1.0, 0.45, _body.aim_share)
+	shells.scale_amount_max = shells.scale_amount_min
+	shells.restart()
 
 
-func _build_shells() -> void:
+func _build_shells() -> CPUParticles3D:
+	var shells: CPUParticles3D = CPUParticles3D.new()
 	var mesh: CylinderMesh = CylinderMesh.new()
 	mesh.top_radius = 0.012
 	mesh.bottom_radius = 0.012
@@ -231,18 +248,19 @@ func _build_shells() -> void:
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.albedo_color = Color(1.0, 0.65, 0.15)
 	mesh.material = material
-	_shells.mesh = mesh
-	_shells.emitting = false
-	_shells.one_shot = true
-	_shells.explosiveness = 1.0
-	_shells.lifetime = 0.8
-	_shells.direction = Vector3(1.0, 1.1, 0.2)
-	_shells.spread = 14.0
-	_shells.gravity = Vector3.DOWN * 12.0
-	_shells.initial_velocity_min = 2.2
-	_shells.initial_velocity_max = 3.4
-	_shells.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_shells)
+	shells.mesh = mesh
+	shells.emitting = false
+	shells.one_shot = true
+	shells.explosiveness = 1.0
+	shells.lifetime = 0.8
+	shells.direction = Vector3(1.0, 1.1, 0.2)
+	shells.spread = 14.0
+	shells.gravity = Vector3.DOWN * 12.0
+	shells.initial_velocity_min = 2.2
+	shells.initial_velocity_max = 3.4
+	shells.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shells)
+	return shells
 
 
 func _build_glow() -> void:

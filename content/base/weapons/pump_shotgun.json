@@ -36,6 +36,7 @@
     "alt_recoil": 2,
     "alt_blast_radius": 0,
     "alt_blast_damage": 0,
-    "alt_blast_push": 0
+    "alt_blast_push": 0,
+    "automatic": 0
   }
 }

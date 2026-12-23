@@ -95,6 +95,30 @@ func _code(action: StringName) -> Key:
 	return (Controls.binding(action, false) as InputEventKey).physical_keycode
 
 
+func test_swapped_keys_follow_the_system() -> void:
+	# What `caps:swapescape` sends for the key labeled Caps Lock, and for the one labeled Esc.
+	var caps: InputEventKey = _swapped(KEY_ESCAPE, KEY_CAPSLOCK)
+	var escape: InputEventKey = _swapped(KEY_CAPSLOCK, KEY_ESCAPE)
+	assert_true(caps.is_action_pressed(&"pause"))
+	assert_false(escape.is_action_pressed(&"pause"))
+	Settings.rebind(&"crouch", Controls.event_from_json(Controls.event_to_json(escape)))
+	assert_true(escape.is_action_pressed(&"crouch"))
+	assert_false(caps.is_action_pressed(&"crouch"))
+
+
+func test_letters_stay_at_their_position() -> void:
+	# The key at Q's place on a French keyboard.
+	assert_true(_swapped(KEY_A, KEY_Q).is_action_pressed(&"slow_motion"))
+
+
+func _swapped(logical: Key, physical: Key) -> InputEventKey:
+	var event: InputEventKey = InputEventKey.new()
+	event.keycode = logical
+	event.physical_keycode = physical
+	event.pressed = true
+	return event
+
+
 func _key(keycode: Key) -> InputEventKey:
 	var event: InputEventKey = InputEventKey.new()
 	event.physical_keycode = keycode

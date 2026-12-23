@@ -84,6 +84,11 @@ func hold(frame: InputFrame, button: Controls.GameButton, when: bool = true) -> 
 		frame.held |= 1 << button
 
 
+## Presses again and again, for weapons that fire once per press.
+func tap(frame: InputFrame, button: Controls.GameButton, t: float) -> void:
+	hold(frame, button, fmod(t, 0.3) < 0.1)
+
+
 func look_at_point(point: Vector3) -> void:
 	var to: Vector3 = point - player.eye()
 	player.yaw = atan2(-to.x, -to.z)

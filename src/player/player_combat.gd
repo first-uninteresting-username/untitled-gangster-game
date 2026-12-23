@@ -39,11 +39,15 @@ class Aim:
 	var stop: Vector3 = Vector3.ZERO
 	var target: Health = null
 
+	## The shot bends to a target next to the crosshair.
+	var is_assisted: bool = false
+
 
 var health: Health
 var weapons: Array[Weapon] = []
 var weapon: Weapon
 var aim: Aim = Aim.new()
+var assist: AimAssist = AimAssist.new()
 
 ## Time until the heal ability is ready.
 var heal_cooldown: float = 0.0
@@ -89,6 +93,7 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	simulate(PlayerInput.current, 1.0 / Engine.physics_ticks_per_second)
+	PlayerInput.is_near_target = PlayerInput.is_near_target or assist.target != null
 
 
 func number(key: String) -> float:
@@ -112,6 +117,7 @@ func simulate(input: InputFrame, real_delta: float) -> void:
 	_since_hurt += delta
 	if _since_hurt >= number("regen_delay_s"):
 		health.restore(number("regen_per_s") * delta)
+	assist.tick(body, _numbers, real_delta)
 	aim = _find_aim(weapon.stat("range"))
 	if input.is_just_pressed(BUTTONS.HEAL):
 		heal()
@@ -207,9 +213,10 @@ func _handle_fire(delta: float) -> void:
 		return
 	if _handle_alt_fire(delta):
 		return
-	# Holding keeps firing, but only a fresh press breaks off a reload.
+	# Holding only keeps automatic weapons firing, and only a fresh press breaks off a reload.
 	var wants: bool = _fire_buffer > 0.0
-	wants = wants or (_input.is_held(BUTTONS.FIRE) and not weapon.is_reloading())
+	if weapon.stat("automatic") > 0.0 and not weapon.is_reloading():
+		wants = wants or _input.is_held(BUTTONS.FIRE)
 	if wants and weapon.can_fire(false):
 		_fire_buffer = 0.0
 		_shoot(false)
@@ -270,8 +277,10 @@ func _shoot(is_alt: bool) -> void:
 	var forward: Vector3 = from.direction_to(aim.point)
 	var hits: Dictionary[Node3D, Damage] = { }
 	var muzzle: Vector3 = _muzzle()
+	var spread: float = weapon.stat(prefix + "spread_deg")
+	spread *= lerpf(1.0, number("aim_spread"), body.aim_share)
 	for i: int in int(weapon.stat(prefix + "pellets")):
-		var direction: Vector3 = _spread(forward, weapon.stat(prefix + "spread_deg"))
+		var direction: Vector3 = _spread(forward, spread)
 		var pierce: int = int(weapon.stat("alt_pierce")) if is_alt else 0
 		var end: Vector3 = _trace(from, direction, prefix, pierce, hits)
 		Events.shot_traced.emit(muzzle, end, pierce > 0)
@@ -452,6 +461,10 @@ func _find_aim(reach: float) -> Aim:
 	if not hit.is_empty():
 		found.point = hit["position"]
 		found.target = Health.of(hit["collider"] as Node3D)
+	if found.target == null and assist.bends(_numbers):
+		found.point = assist.point
+		found.target = assist.target.health
+		found.is_assisted = true
 	if body.third_person:
 		var past: Vector3 = found.point + body.eye().direction_to(found.point) * 0.05
 		var blocker: Dictionary = _ray(body.eye(), past, body.ignored_bodies())

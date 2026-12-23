@@ -236,6 +236,39 @@ def shotgun():
     export("shotgun")
 
 
+def tommy_gun():
+    """The gangster classic: a round drum, a fat barrel with cooling fins and a foregrip."""
+    body = Joint("Body")
+    body.box("steel", (0.066, 0.34, 0.085), (0, 0.08, 0.09), bevel=0.012)
+    body.box("steel_light", (0.03, 0.05, 0.03), (0, 0.06, 0.145), bevel=0.006)
+    body.tube("steel_light", 0.021, 0.34, (0, 0.41, 0.1), ALONG, 8)
+    for i in range(6):
+        body.tube("steel", 0.031, 0.014, (0, 0.28 + i * 0.033, 0.1), ALONG, 8)
+    body.box("steel", (0.05, 0.075, 0.055), (0, 0.555, 0.1), bevel=0.012)
+    body.tube("black", 0.016, 0.012, (0, 0.594, 0.1), ALONG, 8)
+    body.box("red", (0.012, 0.03, 0.03), (0, 0.54, 0.14), bevel=0.003)
+    body.box("wood", (0.055, 0.075, 0.15), (0, -0.06, -0.015), (22, 0, 0), (0.9, 0.8))
+    body.box("wood", (0.055, 0.26, 0.1), (0, -0.24, 0.045), (14, 0, 0), (1, 0.9))
+    body.box("black", (0.058, 0.025, 0.125), (0, -0.37, 0.01), (14, 0, 0))
+    body.tube("steel", 0.105, 0.062, (0, 0.13, -0.045), (0, 90, 90), 12)
+    body.tube("gold", 0.045, 0.07, (0, 0.13, -0.045), (0, 90, 90), 8)
+    body.box("wood_light", (0.05, 0.055, 0.13), (0, 0.33, 0.01), (-12, 0, 0), (1, 1.1))
+    body.done()
+    left = Joint("ArmL", (0, 0.33, 0.0), body)
+    fist(left, (-0.005, 0.325, 0.0))
+    left.limb("white", (-0.03, 0.285, -0.04), (-0.055, 0.245, -0.06), 0.054, 0.056)
+    left.limb("sleeve", (-0.05, 0.255, -0.055), (-0.3, -0.16, -0.3), 0.05, 0.085)
+    left.done()
+    right = Joint("ArmR", (0, -0.06, 0), body)
+    fist(right, (0, -0.06, -0.015))
+    right.limb("white", (0.0, -0.1, -0.035), (0.015, -0.15, -0.055), 0.054, 0.056)
+    right.limb("sleeve", (0.01, -0.14, -0.05), (0.17, -0.52, -0.24), 0.05, 0.085)
+    right.done()
+    marker("Muzzle", (0, 0.61, 0.1), body)
+    marker("Eject", (0.04, 0.08, 0.12), body)
+    export("tommy_gun")
+
+
 def person(torso, shoulder, belly, legs="navy_dark", radio=True):
     """Joints shared by all people: big head and hands, short legs. 1.8 m with the hat."""
     hips = Joint("Hips", (0, 0, 0.6))
@@ -365,5 +398,5 @@ def gas_barrel():
 
 for each in list(bpy.data.objects):
     bpy.data.objects.remove(each)
-for build in (pistol, shotgun, cop, baton_cop, gangster, gas_barrel):
+for build in (pistol, tommy_gun, shotgun, cop, baton_cop, gangster, gas_barrel):
     build()

@@ -141,6 +141,11 @@
         "alt_blast_push": {
           "type": "number",
           "minimum": 0
+        },
+        "automatic": {
+          "description": "1 keeps firing while the button is held",
+          "type": "number",
+          "minimum": 0
         }
       },
       "required": [
@@ -169,7 +174,8 @@
         "alt_recoil",
         "alt_blast_radius",
         "alt_blast_damage",
-        "alt_blast_push"
+        "alt_blast_push",
+        "automatic"
       ],
       "additionalProperties": false
     }

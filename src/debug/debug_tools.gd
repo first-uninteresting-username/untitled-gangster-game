@@ -45,7 +45,7 @@ func _input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	match key.physical_keycode:
+	match Controls.key_of(key):
 		KEY_QUOTELEFT:
 			_toggle_panel(_console)
 		KEY_F1:

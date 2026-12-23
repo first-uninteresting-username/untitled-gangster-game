@@ -1,0 +1,41 @@
+{
+  "id": "base:tommy_gun",
+  "type": "weapon",
+  "tags": [
+    "weapon.smg",
+    "damage.ballistic"
+  ],
+  "asset": "base:model/tommy_gun",
+  "name": "Typewriter",
+  "slot": 2,
+  "sound": "smg",
+  "stats": {
+    "damage": 17,
+    "pellets": 1,
+    "spread_deg": 1.5,
+    "headshot": 1.8,
+    "magazine": 50,
+    "reload_s": 1.5,
+    "interval_s": 0.075,
+    "range": 120,
+    "falloff_start": 30,
+    "falloff_end": 70,
+    "falloff_share": 0.5,
+    "impulse": 70,
+    "recoil": 0.26,
+    "alt_damage": 14,
+    "alt_pellets": 2,
+    "alt_spread_deg": 6,
+    "alt_rounds": 2,
+    "alt_interval_s": 0.05,
+    "alt_charge_s": 0,
+    "alt_pierce": 0,
+    "alt_push": 0,
+    "alt_impulse": 60,
+    "alt_recoil": 0.38,
+    "alt_blast_radius": 0,
+    "alt_blast_damage": 0,
+    "alt_blast_push": 0,
+    "automatic": 1
+  }
+}

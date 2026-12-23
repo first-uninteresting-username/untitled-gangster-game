@@ -26,6 +26,18 @@ var pitch: float = 0.0
 
 ## Baton: 0 is at rest, 1 is raised.
 var windup: float = 0.0
+## How the whole body leans, in radians: forward is negative x, to the right is negative y.
+var lean: Vector2 = Vector2.ZERO
+
+## 0 to 1: legs pulled up in the air, and lying back in a slide.
+var air: float = 0.0
+var slide: float = 0.0
+
+## Where the upper body and the head look, relative to the legs.
+var twist: float = 0.0
+
+## A point in the world that the left hand reaches for, or an infinite one.
+var reach: Vector3 = Vector3.INF
 var is_launched: bool = false
 var is_dodging: bool = false
 var is_panicking: bool = false
@@ -100,33 +112,47 @@ func animate(delta: float) -> void:
 	var ahead: float = signf(-local.z) if absf(local.z) > 0.5 else 1.0
 	var swing: float = sin(_phase) * stride * 0.95 * ahead
 	var bob: float = absf(cos(_phase)) * 0.09 * stride + 0.012 * sin(_time * 2.5) * (1.0 - stride)
-	var hips: Vector3 = _rest[&"Hips"] + Vector3(0.0, bob - CROUCH_DROP * crouch, 0.0)
+	var low: float = CROUCH_DROP * maxf(crouch, slide)
+	var hips: Vector3 = _rest[&"Hips"] + Vector3(0.0, bob * (1.0 - air) - low, 0.0)
 	_joints[&"Hips"].position = _joints[&"Hips"].position.lerp(hips, _blend(delta))
-	_turn(&"Hips", Vector3(-0.16 * stride * ahead - _roll, 0.0, 0.0), delta, is_dodging)
+	var tip: float = -0.16 * stride * ahead * (1.0 - air) + lean.x + 0.8 * slide
+	_turn(&"Hips", Vector3(tip - _roll, 0.0, lean.y), delta, is_dodging)
 	# Crouched legs fold forward and back instead of sinking into the ground.
-	_turn(&"LegL", Vector3(swing + 1.25 * crouch, 0.0, 0.0), delta)
-	_turn(&"LegR", Vector3(-swing - 0.9 * crouch, 0.0, 0.0), delta)
-	var twist: float = sin(_phase) * 0.12 * stride
-	_turn(&"Torso", Vector3(-0.22 * crouch + 0.5 * _flinch, twist, 0.35 * _flinch), delta)
-	_turn(&"Head", Vector3(0.3 * _flinch + pitch * 0.6, -twist, 0.06 * sin(_time * 1.7)), delta)
-	_move_arms(swing, delta)
+	var left: float = lerpf(swing + 1.25 * crouch, 1.0 + 0.12 * sin(_time * 5.0), air)
+	var right: float = lerpf(-swing - 0.9 * crouch, -0.45 - 0.12 * sin(_time * 5.0), air)
+	_turn(&"LegL", Vector3(lerpf(left, 0.95, slide), 0.0, 0.0), delta)
+	_turn(&"LegR", Vector3(lerpf(right, 0.55, slide), 0.0, 0.0), delta)
+	var sway: float = sin(_phase) * 0.12 * stride * (1.0 - aim)
+	var bend: float = -0.22 * crouch - 0.45 * slide
+	_turn(&"Torso", Vector3(bend + 0.5 * _flinch, sway + twist, 0.35 * _flinch), delta)
+	var nod: float = 0.3 * _flinch + pitch * 0.6 - (tip + bend) * 0.7
+	_turn(&"Head", Vector3(nod, -sway, 0.06 * sin(_time * 1.7)), delta)
+	_move_arms(swing, tip + bend, delta)
 
 
-func _move_arms(swing: float, delta: float) -> void:
+## [param spine] is how far the body leans, which an aiming arm has to make up for.
+func _move_arms(swing: float, spine: float, delta: float) -> void:
 	if is_panicking:
 		var wave: float = sin(_time * 22.0) * 0.35
 		_turn(&"ArmL", Vector3(2.8 + wave, 0.0, -0.3), delta)
 		_turn(&"ArmR", Vector3(2.8 - wave, 0.0, 0.3), delta)
 		return
-	var gun: Vector3 = Vector3(-swing * 0.8, 0.0, 0.08)
-	gun = gun.lerp(Vector3(PI / 2.0 + pitch + _kick * 0.5, 0.0, 0.0), aim)
+	var gun: Vector3 = Vector3(lerpf(-swing * 0.8, 0.5, air), 0.0, 0.08 + 0.5 * air)
+	gun = gun.lerp(Vector3(PI / 2.0 + pitch - spine + _kick * 0.5, 0.0, 0.0), aim)
 	gun = gun.lerp(Vector3(2.9, 0.0, 0.25), windup)
 	if _strike > 0.0:
 		# From over the head to the ground.
 		gun = Vector3(lerpf(0.5, 2.9, _strike * _strike), 0.35 * (1.0 - _strike), 0.0)
 	_turn(&"ArmR", gun, delta, _strike > 0.0)
-	var support: Vector3 = Vector3(swing * 0.8, 0.0, -0.08)
-	_turn(&"ArmL", support.lerp(Vector3(1.35 + pitch, -0.55, 0.0), aim), delta)
+	if reach.is_finite():
+		var arm: Node3D = _joints[&"ArmL"]
+		var parent: Node3D = arm.get_parent()
+		var way: Vector3 = parent.global_basis.inverse() * (reach - arm.global_position)
+		if way.length() > 0.01 and way.normalized().y < 0.999:
+			arm.quaternion = Quaternion(Vector3.DOWN, way.normalized())
+		return
+	var support: Vector3 = Vector3(lerpf(swing * 0.8, 0.9, air), 0.0, -0.08 - 0.7 * air)
+	_turn(&"ArmL", support.lerp(Vector3(1.35 + pitch - spine, -0.55, 0.0), aim), delta)
 
 
 func _flail(delta: float) -> void:

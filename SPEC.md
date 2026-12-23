@@ -130,7 +130,7 @@ slam into slide, hook release into wingsuit, wingsuit into slam, hook out of a v
   fire from the muzzle to that point; show a marker if the muzzle is blocked.
 - Both views have identical movement and weapon stats.
 - Keyboard and mouse, and controller, are equal. All inputs are rebindable; prompts follow the last used
-  device. Controllers get aim assist, a response curve and vibration.
+  device. Both get aim assist, with one strength option. Controllers also get a response curve and vibration.
 - Options: FOV, sensitivity, invert look, screen shake amount, camera tilt, flashing effects, master,
   music and effects volume, toggle or hold for crouch and slow motion.
 
@@ -140,7 +140,8 @@ slam into slide, hook release into wingsuit, wingsuit into slam, hook out of a v
 | Jump | Space | A |
 | Dash | Shift | B |
 | Slide, slam | Ctrl | RB |
-| Fire / alt-fire or aim | LMB / RMB | RT / LT |
+| Fire / aim | LMB / RMB | RT / LT |
+| Alt-fire | Middle mouse | D-pad right |
 | Hook | E | LB |
 | Slow motion | Q | L3 |
 | Heal ability | F | D-pad up |
@@ -153,7 +154,7 @@ slam into slide, hook release into wingsuit, wingsuit into slam, hook out of a v
 **Slow motion (Decided):** toggled by a button, using a generous meter refilled passively and by kills.
 
 - World and player slow together to 30% *(tune)*; looking and aiming stay at real speed.
-- Full meter lasts 6 real seconds, refills from empty in 10 s, and gains 15% per kill *(tune)*.
+- Full meter lasts 6 real seconds, refills from empty in 10 s, and gains 35% per kill *(tune)*.
 - Works on foot and in vehicles. Audio pitch and filtering follow the time scale.
 - UI, menus and input buffers use unscaled time.
 

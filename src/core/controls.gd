@@ -2,7 +2,8 @@ class_name Controls
 ## The default input map (SPEC.md section 4). Installed at startup by `PlayerInput`.
 ##
 ## It lives in code, not in project.godot, because the serialized form is unreadable in a diff.
-## Keys are physical positions, so the layout also works on non-QWERTY keyboards.
+## Letters and digits are physical positions, so the layout also works on non-QWERTY keyboards.
+## Named keys such as Esc, Ctrl and Caps Lock follow the system, so swapped keys stay swapped.
 
 ## Gameplay buttons that reach the simulation through an [InputFrame]. The value is the bit index,
 ## and recordings store it: append new buttons at the end.
@@ -30,6 +31,7 @@ enum GameButton {
 	WEAPON_6,
 	WEAPON_7,
 	WEAPON_8,
+	AIM,
 }
 
 const STICK_DEADZONE: float = 0.15
@@ -125,7 +127,9 @@ static func rebind(name: StringName, event: InputEvent) -> void:
 ## A short name for a prompt, such as "Space" or "RB".
 static func describe(event: InputEvent) -> String:
 	if event is InputEventKey:
-		var physical: Key = (event as InputEventKey).physical_keycode
+		var physical: Key = key_of(event as InputEventKey)
+		if physical & KEY_SPECIAL:
+			return OS.get_keycode_string(physical)
 		if DisplayServer.get_name() == "headless":
 			return OS.get_keycode_string(physical)
 		return OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(physical))
@@ -144,6 +148,13 @@ static func describe(event: InputEvent) -> String:
 	return "-"
 
 
+## Which key the player means: what the system calls it for named keys, otherwise its position.
+static func key_of(event: InputEventKey) -> Key:
+	if event.keycode & KEY_SPECIAL or event.physical_keycode == KEY_NONE:
+		return event.keycode
+	return event.physical_keycode
+
+
 ## The prompt for a gameplay button on the device used last.
 static func prompt(button: GameButton, controller: bool) -> String:
 	var event: InputEvent = binding(action(button), controller)
@@ -158,7 +169,7 @@ static func prompt(button: GameButton, controller: bool) -> String:
 
 static func event_to_json(event: InputEvent) -> Dictionary:
 	if event is InputEventKey:
-		return { "kind": "key", "code": (event as InputEventKey).physical_keycode }
+		return { "kind": "key", "code": key_of(event as InputEventKey) }
 	if event is InputEventMouseButton:
 		return { "kind": "mouse", "code": (event as InputEventMouseButton).button_index }
 	if event is InputEventJoypadButton:
@@ -204,7 +215,8 @@ static func _defaults() -> Dictionary[StringName, Array]:
 		&"dash": [_key(KEY_SHIFT), _pad(JOY_BUTTON_B)],
 		&"crouch": [_key(KEY_CTRL), _pad(JOY_BUTTON_RIGHT_SHOULDER)],
 		&"fire": [_mouse(MOUSE_BUTTON_LEFT), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)],
-		&"alt_fire": [_mouse(MOUSE_BUTTON_RIGHT), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)],
+		&"aim": [_mouse(MOUSE_BUTTON_RIGHT), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)],
+		&"alt_fire": [_mouse(MOUSE_BUTTON_MIDDLE), _pad(JOY_BUTTON_DPAD_RIGHT)],
 		&"hook": [_key(KEY_E), _pad(JOY_BUTTON_LEFT_SHOULDER)],
 		&"slow_motion": [_key(KEY_Q), _pad(JOY_BUTTON_LEFT_STICK)],
 		&"heal": [_key(KEY_F), _pad(JOY_BUTTON_DPAD_UP)],
@@ -227,7 +239,10 @@ static func _defaults() -> Dictionary[StringName, Array]:
 
 static func _key(keycode: Key) -> InputEventKey:
 	var event: InputEventKey = InputEventKey.new()
-	event.physical_keycode = keycode
+	if keycode & KEY_SPECIAL:
+		event.keycode = keycode
+	else:
+		event.physical_keycode = keycode
 	return event
 
 

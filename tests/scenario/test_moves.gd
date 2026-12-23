@@ -363,7 +363,7 @@ func test_slow_motion_slows_the_world_and_runs_out() -> void:
 	assert_eq(Engine.time_scale, 1.0)
 	player.slow_motion.meter = 0.0
 	player.slow_motion.add_kill()
-	assert_almost_eq(player.slow_motion.meter, 0.15, 0.001)
+	assert_almost_eq(player.slow_motion.meter, player.values.slow_motion_kill_gain, 0.001)
 
 
 func test_views_have_identical_movement() -> void:

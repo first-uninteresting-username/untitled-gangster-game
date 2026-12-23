@@ -3,9 +3,10 @@
   "type": "prop",
   "tags": [
     "prop.physics",
+    "effect.explosive",
     "hook.yank"
   ],
-  "asset": "base:placeholder/cylinder",
+  "asset": "base:model/gas_barrel",
   "shape": "cylinder",
   "size": [
     0.6,
@@ -13,5 +14,5 @@
     0.6
   ],
   "mass_kg": 40,
-  "health": 40
+  "health": 20
 }

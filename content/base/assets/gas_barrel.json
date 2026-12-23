@@ -1,0 +1,8 @@
+{
+  "id": "base:model/gas_barrel",
+  "type": "asset",
+  "tags": [
+    "asset.model"
+  ],
+  "scene": "res://assets/models/gas_barrel.glb"
+}

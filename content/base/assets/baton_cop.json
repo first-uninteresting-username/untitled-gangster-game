@@ -1,0 +1,8 @@
+{
+  "id": "base:model/baton_cop",
+  "type": "asset",
+  "tags": [
+    "asset.model"
+  ],
+  "scene": "res://assets/models/baton_cop.glb"
+}

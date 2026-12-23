@@ -14,7 +14,6 @@ enum State {
 const GROUP: StringName = &"npc"
 const GRAVITY_SCALE: float = 1.7
 const ACCELERATION: float = 45.0
-const TURN_RATE: float = 10.0
 const REPATH_S: float = 0.4
 const WAYPOINT_DISTANCE: float = 0.7
 const GROUND_GAP: float = 0.25
@@ -28,6 +27,14 @@ const REST_SPEED: float = 2.5
 const FLASH_S: float = 0.07
 const VOID_HEIGHT: float = -30.0
 
+## A flying body that hits someone passes on this much of its speed.
+const BOWL_SPEED: float = 6.0
+const BOWL_SHARE: float = 0.65
+const BOWL_DAMAGE: float = 3.0
+
+## Crouched people are this tall. The hat still shows over a low wall.
+const CROUCH_HEIGHT: float = 1.35
+
 ## How long a throw or hit explains what happens next, such as a fall.
 const BLAME_S: float = 8.0
 
@@ -37,9 +44,13 @@ var health: Health
 var size: Vector3 = Vector3.ONE
 var stats: TuningGroup
 var on_ground: bool = false
+var visual: PersonVisual
 
 var _head_height: float = 1.4
-var _visual: Node3D
+var _shape: CapsuleShape3D
+var _collision: CollisionShape3D
+var _is_crouching: bool = false
+var _stagger_left: float = 0.0
 var _numbers: TuningGroup = TuningGroup.new(Weapon.SHARED)
 
 # Where to walk, and how fast. Not finite when standing still.
@@ -48,13 +59,11 @@ var _speed: float = 0.0
 var _path: PackedVector3Array = []
 var _path_index: int = 0
 var _repath_left: float = 0.0
-var _facing: float = 0.0
 
 var _expected: Vector3 = Vector3.ZERO
 var _last_velocity: Vector3 = Vector3.ZERO
 var _fall_time: float = 0.0
 var _rest_time: float = 0.0
-var _tumble: float = 0.0
 var _flash_left: float = 0.0
 var _blame: Node3D = null
 var _blame_left: float = 0.0
@@ -76,16 +85,16 @@ func setup(entry: Dictionary) -> void:
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	add_child(health)
-	var collision: CollisionShape3D = CollisionShape3D.new()
-	var capsule: CapsuleShape3D = CapsuleShape3D.new()
-	capsule.radius = size.x / 2.0
-	capsule.height = size.y
-	collision.shape = capsule
-	add_child(collision)
-	_visual = Content.create_asset(entry["asset"])
+	_collision = CollisionShape3D.new()
+	_shape = CapsuleShape3D.new()
+	_shape.radius = size.x / 2.0
+	_shape.height = size.y
+	_collision.shape = _shape
+	add_child(_collision)
+	visual = PersonVisual.create(Content.create_asset(entry["asset"]))
 	# Models have their origin at the feet.
-	_visual.position.y = -size.y / 2.0
-	add_child(_visual)
+	visual.position.y = -size.y / 2.0
+	add_child(visual)
 	lock_rotation = true
 	can_sleep = false
 	gravity_scale = GRAVITY_SCALE
@@ -118,8 +127,12 @@ func _physics_process(delta: float) -> void:
 		_tumble_on(velocity, delta)
 	elif _is_thrown(velocity) or _is_falling(delta):
 		launch(null)
+	_stagger_left -= delta
 	if state == State.STANDING:
-		_think(delta)
+		if _stagger_left <= 0.0:
+			_think(delta)
+		else:
+			stop()
 		velocity = _walk(velocity, delta)
 	if state == State.STANDING:
 		linear_velocity = velocity
@@ -137,7 +150,6 @@ func launch(by: Node3D) -> void:
 	if state == State.LAUNCHED:
 		return
 	state = State.LAUNCHED
-	_tumble = 0.0
 	physics_material_override.friction = 0.7
 	stop()
 	_on_launched()
@@ -162,23 +174,38 @@ func has_arrived() -> bool:
 func turn_to(point: Vector3) -> void:
 	var to: Vector3 = point - global_position
 	if Vector2(to.x, to.z).length() > 0.1:
-		_facing = atan2(-to.x, -to.z)
+		visual.facing = atan2(-to.x, -to.z)
+
+
+## Ducks behind low cover, or stands up again.
+func set_crouching(crouching: bool) -> void:
+	if crouching == _is_crouching:
+		return
+	_is_crouching = crouching
+	visual.crouch = float(crouching)
+	_shape.height = CROUCH_HEIGHT if crouching else size.y
+	# The feet stay where they are.
+	_collision.position.y = (_shape.height - size.y) / 2.0
 
 
 func chest() -> Vector3:
-	return global_position + Vector3.UP * size.y * 0.15
+	return _feet() + Vector3.UP * (0.65 if _is_crouching else 1.05)
+
+
+func eye() -> Vector3:
+	return _feet() + Vector3.UP * (_shape.height - 0.3)
 
 
 ## Whether a hit at [param at] is a headshot.
 func is_head(at: Vector3) -> bool:
-	return at.y - (global_position.y - size.y / 2.0) > _head_height
+	var lowered: float = PersonVisual.CROUCH_DROP if _is_crouching else 0.0
+	return at.y - _feet().y > _head_height - lowered
 
 
 func muzzle() -> Vector3:
-	return global_position + Vector3.UP * (1.3 - size.y / 2.0) + Vector3(0.3, 0.0, -0.75).rotated(
-		Vector3.UP,
-		_visual.rotation.y,
-	)
+	var reach: Vector3 = Vector3(PersonVisual.GUN_SIDE, 0.0, -PersonVisual.GUN_REACH)
+	reach = reach.rotated(Vector3.UP, visual.rotation.y)
+	return _feet() + Vector3.UP * PersonVisual.GUN_HEIGHT + reach
 
 # --- For subclasses ---
 
@@ -191,10 +218,44 @@ func _think(_delta: float) -> void:
 func _on_launched() -> void:
 	pass
 
+
+## A hit interrupted whatever was going on.
+func _on_staggered() -> void:
+	pass
+
+
+## A velocity that replaces walking, or an infinite one.
+func _controlled_velocity() -> Vector3:
+	return Vector3.INF
+
+
+func _feet() -> Vector3:
+	return global_position + Vector3.DOWN * size.y / 2.0
+
+
+func _ray(from: Vector3, to: Vector3) -> Dictionary:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to)
+	query.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+## The nearest place people can walk, so nobody waits inside a wall.
+func _on_street(at: Vector3) -> Vector3:
+	var map: RID = get_world_3d().navigation_map
+	at.y = _feet().y
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return at
+	var found: Vector3 = NavigationServer3D.map_get_closest_point(map, at)
+	# An empty map answers with its origin.
+	return found if found != Vector3.ZERO else at
+
 # --- Movement ---
 
 
 func _walk(velocity: Vector3, delta: float) -> Vector3:
+	var controlled: Vector3 = _controlled_velocity()
+	if controlled.is_finite() and _stagger_left <= 0.0:
+		return Vector3(controlled.x, velocity.y, controlled.z)
 	var wish: Vector3 = Vector3.ZERO
 	if _goal.is_finite():
 		_repath_left -= delta
@@ -232,9 +293,7 @@ func _next_direction() -> Vector3:
 
 func _find_ground() -> bool:
 	var to: Vector3 = global_position + Vector3.DOWN * (size.y / 2.0 + GROUND_GAP)
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(global_position, to)
-	query.exclude = [get_rid()]
-	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	return not _ray(global_position, to).is_empty()
 
 
 func _is_thrown(velocity: Vector3) -> bool:
@@ -253,6 +312,7 @@ func _is_falling(delta: float) -> bool:
 func _tumble_on(velocity: Vector3, delta: float) -> void:
 	var is_yanked: bool = _is_yanked()
 	if not is_yanked and not _was_yanked and get_contact_count() > 0:
+		_bowl()
 		_crash(_last_velocity.length() - velocity.length())
 	_was_yanked = is_yanked
 	if health.is_dead():
@@ -262,6 +322,22 @@ func _tumble_on(velocity: Vector3, delta: float) -> void:
 		state = State.STANDING
 		_fall_time = 0.0
 		physics_material_override.friction = 0.0
+
+
+## Knocks over everybody it flies into.
+func _bowl() -> void:
+	var speed: float = _last_velocity.length()
+	if speed < BOWL_SPEED:
+		return
+	for body: Node3D in get_colliding_bodies():
+		var other: Npc = body as Npc
+		if other == null or other.state == State.LAUNCHED or other.health.is_dead():
+			continue
+		other.launch(_blamed())
+		other.linear_velocity = _last_velocity * BOWL_SHARE + Vector3.UP * 3.0
+		var at: Vector3 = other.chest()
+		var tags: Array[String] = ["damage.impact", "damage.bowl"]
+		other.health.apply(Damage.create(_blamed(), speed * BOWL_DAMAGE, at, Vector3.ZERO, tags))
 
 
 func _is_yanked() -> bool:
@@ -293,6 +369,10 @@ func _blamed() -> Node3D:
 func _on_damaged(hit: Damage) -> void:
 	_blame = hit.source
 	_blame_left = BLAME_S
+	visual.flinch()
+	if hit.amount >= stats.number("stagger_damage") and state == State.STANDING:
+		_stagger_left = stats.number("stagger_s")
+		_on_staggered()
 	if Settings.flag("flashing_effects"):
 		_flash_left = FLASH_S
 		_set_overlay(true)
@@ -303,14 +383,9 @@ func _on_died(_hit: Damage) -> void:
 
 
 func _update_visual(delta: float) -> void:
-	_visual.rotation.y = lerp_angle(_visual.rotation.y, _facing, 1.0 - exp(-TURN_RATE * delta))
-	var lean: float = 0.0
-	if state == State.LAUNCHED:
-		_tumble += delta
-		lean = clampf(_tumble * 6.0, 0.0, PI / 2.0)
-	_visual.rotation.x = lerp_angle(_visual.rotation.x, lean, 1.0 - exp(-14.0 * delta))
-	# Lying down, the body rests on the ground instead of floating at chest height.
-	_visual.position.y = -size.y / 2.0 + 0.15 * sin(_visual.rotation.x)
+	visual.is_launched = state == State.LAUNCHED
+	visual.velocity = Vector3(linear_velocity.x, 0.0, linear_velocity.z)
+	visual.animate(delta)
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
@@ -322,5 +397,5 @@ func _set_overlay(is_on: bool) -> void:
 	if is_on:
 		material = StandardMaterial3D.new()
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for part: Node in _visual.find_children("*", "MeshInstance3D", true, false):
-		(part as MeshInstance3D).material_overlay = material
+	for part: MeshInstance3D in visual.parts():
+		part.material_overlay = material

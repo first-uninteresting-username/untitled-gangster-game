@@ -81,7 +81,8 @@ func test_every_weapon_has_its_own_slot_and_a_muzzle() -> void:
 		assert_does_not_have(slots, weapon.slot)
 		slots.append(weapon.slot)
 		var model: Node3D = autofree(Content.create_asset(weapon.asset))
-		assert_not_null(model.get_node_or_null("Muzzle"), weapon.id)
+		for part: String in ["Muzzle", "Eject"]:
+			assert_not_null(model.find_child(part, true, false), "%s: %s" % [weapon.id, part])
 
 
 ## Returns how long a reload takes with a press at [param press_at], or none if negative.

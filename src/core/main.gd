@@ -13,7 +13,9 @@ func _ready() -> void:
 	add_child(Projectiles.new())
 	add_child(CombatEffects.new())
 	add_child(CombatAudio.new())
-	add_child(Law.create(Playground.PATROL_POSTS, Playground.spawn_points()))
+	add_child(
+		Law.create(Playground.PATROL_POSTS, Playground.spawn_points(), Playground.cover_points())
+	)
 	_session = Session.new()
 	add_child(_session)
 	($PauseMenu as PauseMenu).restart_requested.connect(restart)

@@ -1,8 +1,0 @@
-{
-  "id": "base:placeholder/pistol",
-  "type": "asset",
-  "tags": [
-    "asset.placeholder"
-  ],
-  "scene": "res://assets/placeholder/pistol.tscn"
-}

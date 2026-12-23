@@ -1,0 +1,8 @@
+{
+  "id": "base:model/shotgun",
+  "type": "asset",
+  "tags": [
+    "asset.model"
+  ],
+  "scene": "res://assets/models/shotgun.glb"
+}

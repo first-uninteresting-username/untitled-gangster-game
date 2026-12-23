@@ -52,7 +52,15 @@ func box(center: Vector3, size: Vector3) -> void:
 
 
 func add_cop(at: Vector3) -> Cop:
-	var cop: Cop = Cop.create(Content.query(Law.COP_TAG)[0])
+	return _add(Law.GUNNER_TAG, at)
+
+
+func add_rusher(at: Vector3) -> Cop:
+	return _add(CopFactory.RUSHER_TAG, at)
+
+
+func _add(tag: String, at: Vector3) -> Cop:
+	var cop: Cop = CopFactory.create(Content.query(tag)[0])
 	cop.position = at + Vector3.UP * 0.92
 	law.add_child(cop)
 	return cop

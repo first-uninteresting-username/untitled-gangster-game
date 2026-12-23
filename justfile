@@ -38,6 +38,10 @@ lint:
     just --fmt --check --unstable
     actionlint
 
+# Rebuild the Blender models (art: only Claude Opus 5.6 may change them)
+models:
+    blender --background --factory-startup --python-exit-code 1 --python tools/blender/build_models.py -- {{ quote(justfile_directory() / "assets/models") }}
+
 # Import assets and refresh the global class cache
 import:
     @mkdir -p {{ quote(sandbox) }}/{data,config,cache}

@@ -5,6 +5,7 @@ extends Node3D
 
 const GROUP: StringName = &"law"
 const COP_TAG: String = "npc.law.police"
+const GUNNER_TAG: String = "npc.law.police.gunner"
 const FAR_DISTANCE: float = 45.0
 
 ## Outside this angle from the view's center, the player cannot see a cop appear.
@@ -15,6 +16,9 @@ var posts: Array[Vector3] = []
 
 ## Street points where more cops can arrive.
 var spawns: Array[Vector3] = []
+
+## Places next to low walls where a crouching cop is hidden from the other side.
+var cover: Array[Vector3] = []
 
 var is_alert: bool = false
 
@@ -28,13 +32,22 @@ var _numbers: TuningGroup = TuningGroup.new("base:law")
 var _calm_left: float = 0.0
 var _spawn_left: float = 0.0
 var _precise: Array[Cop] = []
+var _melee: Array[Cop] = []
+var _bark_left: float = 0.0
+var _seen_velocity: Vector3 = Vector3.ZERO
+var _sighting_age: float = 0.0
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-static func create(patrol_posts: Array[Vector3], spawn_points: Array[Vector3]) -> Law:
+static func create(
+	patrol_posts: Array[Vector3],
+	spawn_points: Array[Vector3],
+	cover_points: Array[Vector3] = [],
+) -> Law:
 	var law: Law = Law.new()
 	law.posts = patrol_posts
 	law.spawns = spawn_points
+	law.cover = cover_points
 	return law
 
 
@@ -50,6 +63,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_alert(delta)
+	_bark_left -= delta
+	_sighting_age += delta
 	_spawn_left -= delta
 	if _spawn_left > 0.0:
 		return
@@ -85,12 +100,46 @@ func raise_alert(at: Vector3) -> void:
 		return
 	is_alert = true
 	kills = 0
-	last_seen = at
+	report_sighting(at, Vector3.ZERO)
 	_spawn_left = _numbers.number("reinforce_s")
 
 
-func report_sighting(at: Vector3) -> void:
+func report_sighting(at: Vector3, velocity: Vector3) -> void:
 	last_seen = at
+	_seen_velocity = velocity
+	_sighting_age = 0.0
+
+
+func time_since_sighting() -> float:
+	return _sighting_age
+
+
+## Where the player should be by now.
+func expected_position() -> Vector3:
+	var guess: Vector3 = _seen_velocity * minf(_sighting_age, 2.0) * 0.6
+	return last_seen + Vector3(guess.x, 0.0, guess.z)
+
+
+## One shout at a time is funny. Ten are noise.
+func may_bark() -> bool:
+	if _bark_left > 0.0:
+		return false
+	_bark_left = _numbers.number("bark_gap_s")
+	return true
+
+
+## Only a few swing at the player at the same time. The others wait around.
+func take_melee_slot(cop: Cop) -> bool:
+	if cop in _melee:
+		return true
+	if _melee.size() >= int(_numbers.number("melee_attackers")):
+		return false
+	_melee.append(cop)
+	return true
+
+
+func free_melee_slot(cop: Cop) -> void:
+	_melee.erase(cop)
 
 
 ## Only a few cops may aim true at the same time. The others miss visibly.
@@ -112,6 +161,7 @@ func reset() -> void:
 	is_alert = false
 	kills = 0
 	_precise.clear()
+	_melee.clear()
 	for cop: Cop in cops():
 		cop.queue_free()
 		remove_child(cop)
@@ -185,10 +235,11 @@ func is_visible_to(player: PlayerBody, at: Vector3) -> bool:
 
 
 func _add_cop(at: Vector3) -> void:
-	var kinds: Array[Dictionary] = Content.query(COP_TAG)
+	var is_rusher: bool = _random.randf() < _numbers.number("rusher_share")
+	var kinds: Array[Dictionary] = Content.query(CopFactory.RUSHER_TAG if is_rusher else GUNNER_TAG)
 	if kinds.is_empty():
 		return
-	var cop: Cop = Cop.create(kinds[_random.randi() % kinds.size()])
+	var cop: Cop = CopFactory.create(kinds[_random.randi() % kinds.size()])
 	# Reinforcements that outlive the alert take over a patrol post.
 	cop.post = posts[_random.randi() % posts.size()] if not posts.is_empty() else at
 	cop.position = at + Vector3.UP * (cop.size.y / 2.0 + 0.05)

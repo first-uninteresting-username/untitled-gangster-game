@@ -18,11 +18,11 @@
     "holstered_reload": 0.5,
     "reload_window_start": 0.5,
     "reload_window_end": 0.7,
-    "melee_damage": 35,
+    "melee_damage": 50,
     "melee_range": 3.2,
     "melee_angle_deg": 55,
     "melee_interval_s": 0.45,
-    "melee_push": 15,
+    "melee_push": 19,
     "deflect_window_s": 0.18,
     "deflect_damage": 5,
     "deflect_speed": 1.6,
@@ -30,6 +30,12 @@
     "slam_full_fall": 12,
     "knock_damage": 1.2,
     "impact_min_speed": 10,
-    "impact_damage": 5
+    "impact_damage": 5,
+    "kill_dash": 1,
+    "barrel_radius": 7,
+    "barrel_damage": 110,
+    "barrel_push": 17,
+    "barrel_fuse_s": 0.12,
+    "barrel_self_share": 0.2
   }
 }

@@ -1,0 +1,8 @@
+{
+  "id": "base:model/gangster",
+  "type": "asset",
+  "tags": [
+    "asset.model"
+  ],
+  "scene": "res://assets/models/gangster.glb"
+}

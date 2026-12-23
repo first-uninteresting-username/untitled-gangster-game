@@ -24,6 +24,8 @@ func test_pistol_kills_a_cop_and_pays_souls_once() -> void:
 
 
 func test_headshots_hurt_more() -> void:
+	# So that a headshot leaves someone to measure.
+	Tuning.set_value("base:beat_cop.health", 1000.0)
 	var losses: Array[float] = []
 	for height: float in [0.2, 0.75]:
 		var cop: Cop = add_cop(Vector3(0.0, 0.0, -8.0))
@@ -267,3 +269,73 @@ func test_props_break() -> void:
 	)
 	assert_signal_emit_count(Events, "killed", 1)
 	assert_false(law.is_alert, "props are not people")
+
+
+func test_a_charged_shot_bursts_and_hurts_people_next_to_it() -> void:
+	box(Vector3(0.0, 2.0, -14.0), Vector3(10.0, 4.0, 0.5))
+	var cop: Cop = add_cop(Vector3(2.5, 0.0, -12.5))
+	await play(0.1)
+	look_at_point(Vector3(0.0, 1.0, -13.75))
+	await play(
+		0.8,
+		func(t: float, frame: InputFrame) -> void:
+			hold(frame, BUTTONS.ALT_FIRE, t < 0.55),
+	)
+	assert_true(not is_instance_valid(cop) or cop.health.current < cop.health.maximum)
+
+
+func test_barrels_chain_and_a_wall_protects() -> void:
+	watch_signals(Events)
+	var barrels: Array[Prop] = []
+	for x: float in [0.0, 4.0]:
+		barrels.append(_add_barrel(Vector3(x, 0.45, -20.0)))
+	box(Vector3(0.0, 2.0, -22.0), Vector3(20.0, 4.0, 0.5))
+	var safe: Cop = add_cop(Vector3(0.0, 0.0, -24.0))
+	var near: Cop = add_cop(Vector3(-3.0, 0.0, -20.0))
+	await play(0.1)
+	look_at_point(barrels[0].global_position)
+	await play(
+		0.8,
+		func(t: float, frame: InputFrame) -> void:
+			hold(frame, BUTTONS.FIRE, t < 0.05),
+	)
+	assert_signal_emit_count(Events, "exploded", 2)
+	assert_false(is_instance_valid(near) and not near.is_queued_for_deletion())
+	assert_eq(safe.health.current, safe.health.maximum)
+
+
+func test_a_kicked_barrel_explodes_where_it_lands() -> void:
+	var barrel: Prop = _add_barrel(Vector3(0.0, 0.45, -2.0))
+	var at: Array[Vector3] = [Vector3.INF]
+	Events.exploded.connect(
+		func(place: Vector3, _radius: float) -> void:
+			at[0] = place,
+		CONNECT_ONE_SHOT,
+	)
+	await play(0.2)
+	look_at_point(barrel.global_position + Vector3.UP * 0.8)
+	await play(
+		2.0,
+		func(t: float, frame: InputFrame) -> void:
+			hold(frame, BUTTONS.MELEE, t < 0.05),
+	)
+	assert_true(at[0].is_finite(), "it exploded")
+	assert_lt(at[0].z, -6.0, "away from the player")
+
+
+func test_a_flying_cop_knocks_over_another() -> void:
+	var first: Cop = add_cop(Vector3(0.0, 0.0, -6.0))
+	var second: Cop = add_cop(Vector3(0.0, 0.0, -9.0))
+	await play(0.1)
+	first.launch(player)
+	first.linear_velocity = Vector3(0.0, 2.0, -16.0)
+	await play(0.4)
+	var is_down: bool = not is_instance_valid(second) or second.state == Npc.State.LAUNCHED
+	assert_true(is_down)
+
+
+func _add_barrel(at: Vector3) -> Prop:
+	var barrel: Prop = Prop.create(Content.get_entry("base:barrel"))
+	barrel.position = at
+	world.add_child(barrel)
+	return barrel

@@ -1,8 +1,0 @@
-{
-  "id": "base:placeholder/cop",
-  "type": "asset",
-  "tags": [
-    "asset.placeholder"
-  ],
-  "scene": "res://assets/placeholder/cop.tscn"
-}

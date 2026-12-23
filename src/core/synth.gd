@@ -40,7 +40,7 @@ func hiss(seconds: float, brightness: float, attack: float) -> AudioStreamWAV:
 	return _wav(samples)
 
 
-## A gunshot: a burst of noise over a falling thump.
+## A gunshot: a burst of noise over a falling thump, driven into distortion so it hits harder.
 func bang(seconds: float, brightness: float, thump_hz: float) -> AudioStreamWAV:
 	var samples: PackedFloat32Array = []
 	var value: float = 0.0
@@ -51,7 +51,7 @@ func bang(seconds: float, brightness: float, thump_hz: float) -> AudioStreamWAV:
 		value += (_noise.randf_range(-1.0, 1.0) - value) * brightness
 		phase += TAU * thump_hz * (1.0 - t * 0.7) / RATE
 		var crack: float = value / sqrt(brightness) * exp(-t * 9.0)
-		samples.append((crack + sin(phase) * 0.8 * exp(-t * 6.0)) * (1.0 - t))
+		samples.append(tanh((crack + sin(phase) * exp(-t * 5.0)) * 2.4) * (1.0 - t))
 	return _wav(samples)
 
 

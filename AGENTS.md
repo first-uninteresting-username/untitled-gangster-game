@@ -34,7 +34,9 @@ The target layout is in `SPEC.md` section 13. Create a directory when its first 
 - `src/player/player_combat.gd`: health, healing, weapons and melee of the player. `WeaponView` only draws.
 - `src/combat/`: hurt things only with a `Damage`, normally through `Damage.deal`. `Health`, `Weapon`, `Projectiles`,
   `Combo`; effects and audio only listen to `Events`.
-- `src/ai/`: `Npc` is the body of a person, `Cop` decides, `Law` spawns them and limits precise shooters.
+- `src/ai/`: `Npc` is the body of a person and `PersonVisual` animates its model. `Cop` holds what all cops do,
+  `GunCop` and `BatonCop` how they attack. `Law` spawns them and limits who attacks at once.
+- `tools/blender/build_models.py` builds `assets/models/`. Change the script and run `just models`, never the files.
 - `src/core/session.gd`: souls, death, checkpoints. To change the save format, edit
   `content/schemas/save.json`, raise `VERSION` in `Save` and extend `migrate`.
 - `src/ui/`: HUD, pause menu, signs. `src/world/playground.gd` builds the M1 test level.

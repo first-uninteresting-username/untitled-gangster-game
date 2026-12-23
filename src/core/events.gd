@@ -33,6 +33,12 @@ signal shot_traced(from: Vector3, to: Vector3, is_heavy: bool)
 ## A shot hit something without health.
 signal surface_hit(at: Vector3, normal: Vector3)
 
+## Someone other than the player fired from here.
+signal muzzle_flashed(at: Vector3, direction: Vector3)
+
+## Something blew up. The damage is dealt by `Blast`; this is for showing it.
+signal exploded(at: Vector3, radius: float)
+
 ## A sound in the world, by its name in `CombatAudio`.
 signal sound_made(sound: StringName, at: Vector3)
 

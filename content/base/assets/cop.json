@@ -1,0 +1,8 @@
+{
+  "id": "base:model/cop",
+  "type": "asset",
+  "tags": [
+    "asset.model"
+  ],
+  "scene": "res://assets/models/cop.glb"
+}

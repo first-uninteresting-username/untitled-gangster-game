@@ -2,14 +2,33 @@
 
 Changes to design defaults in `SPEC.md`, and technical choices it leaves open. Newest first.
 
+## 2026-12-23: the fight after the owner's first playtest
+
+The owner: "Weapons are weak and ugly and unfun, police is dumb and ugly."
+
+- **Real low-poly models now, not in M6.** M2 was planned as gray-box, but a fight between boxes cannot be judged.
+  A Blender script builds them, and code animates their joints. The level itself stays gray-box.
+- **Fewer, heavier hits.** The pistol is a revolver: two body shots or one headshot kill a cop. The charged shot goes
+  through people and explodes where it stops. The shotgun kills at close range and throws the body.
+- **Hits interrupt.** 20 damage or more staggers a cop and breaks its attack. A thrown body knocks over others.
+- **A kill gives back one dash,** so killing keeps the player moving.
+- **Red barrels** explode, chain, and throw the player too, for a fifth of their damage. A kicked one explodes where it
+  lands.
+- **Two kinds of cops.** Gunners run between low walls, duck, and aim along a visible laser before a burst. They fire
+  wild shots on the way. Baton cops sprint in, raise the baton as a warning and lunge; they throw things at a player
+  above them. At most three gunners aim precisely and two batons attack at once.
+- **Cops notice being aimed at and roll away,** except while they attack. That is the moment to shoot them.
+- **They share what they see,** spread out around the player, search where the player was heading, and sometimes panic
+  when a colleague dies next to them.
+
 ## 2026-12-23: the smallest fight (M2)
 
 Tests check these rules. The numbers are first guesses, live-tunable with F2.
 
 - **The alert stands in for heat until M3.** Hurting a person alerts the law for 20 s. Killing cops brings more, up to
   14. `heat 0` keeps the law away, and any higher level keeps it alert.
-- **Cops fire visible bullets at 46 m/s,** not instant hits, so moving, dashing and deflecting work. In tests, four cops
-  took 180-230 HP in 6 s from a standing player, 30-110 at running speed and 0-30 at 25 m/s.
+- **Cops fire visible bullets at 52 m/s,** not instant hits, so moving, dashing and deflecting work. In one test run,
+  four gunners took 240 HP in 6 s from a standing player, 40 at running speed and 30 at 25 m/s.
 - **People are rigid bodies with locked rotation.** The hook, slams, blasts and fast players throw them with the rules
   that already moved props. Hitting something at over 10 m/s hurts them, and whoever threw them gets the credit.
 - **Shots leave from the eye,** in both views, to the point under the crosshair. Only the tracer starts at the muzzle.

@@ -38,6 +38,34 @@ const SAFEHOUSES: Dictionary[String, Vector3] = {
 	"hill": Vector3(70.0, 24.0, 8.0),
 }
 
+## Low walls: cover from bullets, and something to vault. True ones run along Z.
+const COVER: Dictionary[Vector3, bool] = {
+	Vector3(-14.0, 0.0, -18.0): false,
+	Vector3(14.0, 0.0, -20.0): false,
+	Vector3(-7.0, 0.0, -36.0): false,
+	Vector3(9.0, 0.0, -44.0): true,
+	Vector3(-26.0, 0.0, -40.0): true,
+	Vector3(20.0, 0.0, -34.0): true,
+	Vector3(-16.0, 0.0, 12.0): true,
+	Vector3(14.0, 0.0, 8.0): true,
+	Vector3(0.0, 0.0, -62.0): false,
+	Vector3(-20.0, 0.0, -70.0): false,
+	Vector3(20.0, 0.0, -78.0): false,
+}
+const COVER_SIZE: Vector3 = Vector3(5.0, 1.0, 0.9)
+
+## Red barrels next to where cops like to hide.
+const BARRELS: Array[Vector3] = [
+	Vector3(-10.0, 0.45, -20.0),
+	Vector3(17.5, 0.45, -22.0),
+	Vector3(-3.0, 0.45, -38.0),
+	Vector3(-2.2, 0.45, -38.3),
+	Vector3(12.0, 0.45, -46.0),
+	Vector3(-23.0, 0.45, -42.0),
+	Vector3(17.0, 0.45, -32.0),
+	Vector3(4.0, 0.45, -64.0),
+]
+
 ## Cops walk in this part of the playground.
 const WALKABLE: AABB = AABB(Vector3(-200.0, -2.0, -230.0), Vector3(400.0, 30.0, 430.0))
 const NAVIGATION_CELL: float = 0.5
@@ -61,6 +89,8 @@ func _ready() -> void:
 	# Before anything that moves is added.
 	_build_navigation()
 	_build_crafts()
+	for at: Vector3 in BARRELS:
+		_prop("base:barrel", at)
 	add_child(TimedCourse.new())
 	_add_signs()
 	for id: String in SAFEHOUSES:
@@ -87,16 +117,23 @@ static func spawn_points() -> Array[Vector3]:
 	return points
 
 
-## Low walls on the plaza: cover from bullets, and something to vault.
+## Where a crouching cop hides: at both sides of every low wall.
+static func cover_points() -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	for at: Vector3 in COVER:
+		for side: float in [-1.0, 1.0]:
+			for along: float in [-1.5, 1.5]:
+				var offset: Vector3 = Vector3(along, 0.0, side * 1.15)
+				points.append(at + (offset.rotated(Vector3.UP, PI / 2.0) if COVER[at] else offset))
+	return points
+
+
 func _build_cover() -> void:
-	for at: Vector3 in [
-		Vector3(-14.0, 0.6, -18.0),
-		Vector3(14.0, 0.6, -20.0),
-		Vector3(-7.0, 0.6, -36.0),
-		Vector3(9.0, 0.6, -44.0),
-		Vector3(-26.0, 0.6, -40.0),
-	]:
-		_box(at, Vector3(5.0, 1.2, 1.0), LEDGE)
+	for at: Vector3 in COVER:
+		var size: Vector3 = COVER_SIZE
+		if COVER[at]:
+			size = Vector3(size.z, size.y, size.x)
+		_box(at + Vector3.UP * size.y / 2.0, size, LEDGE)
 
 
 func _build_navigation() -> void:

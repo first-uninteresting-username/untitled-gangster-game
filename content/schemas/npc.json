@@ -69,7 +69,39 @@
           "type": "number",
           "minimum": 0
         },
-        "fire_range": {
+        "stagger_damage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stagger_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "react_min_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "react_max_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dodge_speed": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dodge_aim_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dodge_cooldown_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "panic_chance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "panic_s": {
           "type": "number",
           "minimum": 0
         },
@@ -81,7 +113,23 @@
           "type": "number",
           "minimum": 0
         },
+        "attack_wait_min_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "attack_wait_max_s": {
+          "type": "number",
+          "minimum": 0
+        },
         "aim_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "attack_damage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shot_speed": {
           "type": "number",
           "minimum": 0
         },
@@ -90,22 +138,6 @@
           "minimum": 0
         },
         "shot_interval_s": {
-          "type": "number",
-          "minimum": 0
-        },
-        "cooldown_min_s": {
-          "type": "number",
-          "minimum": 0
-        },
-        "cooldown_max_s": {
-          "type": "number",
-          "minimum": 0
-        },
-        "shot_damage": {
-          "type": "number",
-          "minimum": 0
-        },
-        "shot_speed": {
           "type": "number",
           "minimum": 0
         },
@@ -128,6 +160,18 @@
         "miss_offset": {
           "type": "number",
           "minimum": 0
+        },
+        "fire_range": {
+          "type": "number",
+          "minimum": 0
+        },
+        "wild_min_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "wild_max_s": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "required": [
@@ -137,21 +181,32 @@
         "patrol_speed",
         "get_up_s",
         "sight_range",
-        "fire_range",
+        "stagger_damage",
+        "stagger_s",
+        "react_min_s",
+        "react_max_s",
+        "dodge_speed",
+        "dodge_aim_s",
+        "dodge_cooldown_s",
+        "panic_chance",
+        "panic_s",
         "keep_min",
         "keep_max",
+        "attack_wait_min_s",
+        "attack_wait_max_s",
         "aim_s",
+        "attack_damage",
+        "shot_speed",
         "burst",
         "shot_interval_s",
-        "cooldown_min_s",
-        "cooldown_max_s",
-        "shot_damage",
-        "shot_speed",
         "spread_deg",
         "speed_spread_deg",
         "lead_min",
         "lead_max",
-        "miss_offset"
+        "miss_offset",
+        "fire_range",
+        "wild_min_s",
+        "wild_max_s"
       ],
       "additionalProperties": false
     }

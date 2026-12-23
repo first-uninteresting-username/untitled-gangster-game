@@ -75,13 +75,22 @@ func test_duplicate_ids_are_rejected() -> void:
 	assert_eq(_load(["asset.json"]).size(), 1)
 
 
-func test_base_props_match_their_placeholder_size() -> void:
+func test_base_props_match_their_size() -> void:
 	for entry: Dictionary in Content.of_type("prop"):
 		var prop: Prop = Prop.create(entry)
 		add_child_autofree(prop)
-		var visual: MeshInstance3D = prop.get_child(1)
+		var visual: Node3D = prop.get_child(1)
 		var expected: Vector3 = PlayerBody.vector_from(entry["size"])
-		assert_almost_eq(visual.get_aabb().size * visual.scale, expected, Vector3.ONE * 0.001)
+		if visual is MeshInstance3D:
+			var drawn: Vector3 = (visual as MeshInstance3D).get_aabb().size * visual.scale
+			assert_almost_eq(drawn, expected, Vector3.ONE * 0.001)
+			continue
+		# Real models may stick out a little.
+		var bounds: AABB = AABB()
+		for part: Node in visual.find_children("*", "MeshInstance3D", true, false):
+			var mesh: MeshInstance3D = part as MeshInstance3D
+			bounds = bounds.merge(mesh.global_transform * mesh.get_aabb())
+		assert_almost_eq(bounds.size, expected, Vector3.ONE * 0.1, entry["id"])
 
 
 func _load(files: Array[String]) -> Array[String]:

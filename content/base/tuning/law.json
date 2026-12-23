@@ -14,6 +14,9 @@
     "calm_s": 20,
     "precise_shooters": 3,
     "spawn_min": 28,
-    "spawn_max": 110
+    "spawn_max": 110,
+    "melee_attackers": 2,
+    "rusher_share": 0.35,
+    "bark_gap_s": 0.45
   }
 }

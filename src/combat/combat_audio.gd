@@ -12,12 +12,14 @@ var _next: int = 0
 
 func _ready() -> void:
 	var synth: Synth = Synth.new(2)
-	_add(&"pistol", synth.bang(0.22, 0.6, 150.0), -4.0)
-	_add(&"pistol_alt", synth.bang(0.5, 0.75, 90.0), 0.0)
-	_add(&"shotgun", synth.bang(0.42, 0.35, 95.0), 1.0)
-	_add(&"shotgun_alt", synth.bang(0.65, 0.22, 60.0), 4.0)
+	_add(&"pistol", synth.bang(0.42, 0.5, 105.0), 1.0)
+	_add(&"pistol_alt", synth.bang(0.75, 0.6, 62.0), 4.0)
+	_add(&"shotgun", synth.bang(0.6, 0.3, 72.0), 4.0)
+	_add(&"shotgun_alt", synth.bang(0.9, 0.2, 48.0), 6.0)
 	_add(&"cop_shot", synth.bang(0.2, 0.45, 210.0), -4.0)
 	_add(&"cop_aim", synth.tone(0.3, 700.0, 1250.0, 0.0), -8.0)
+	_add(&"explosion", synth.bang(1.3, 0.12, 40.0), 8.0)
+	_add(&"pump", synth.hiss(0.09, 0.7, 0.15), -5.0)
 	_add(&"reload", synth.tone(0.06, 500.0, 300.0, 0.8), -12.0)
 	_add(&"reload_perfect", synth.tone(0.16, 900.0, 1700.0, 0.1), -6.0)
 	_add(&"reload_missed", synth.tone(0.1, 240.0, 160.0, 0.4), -10.0)
@@ -53,6 +55,8 @@ func play(sound: StringName, at: Vector3) -> void:
 	voice.stream = _sounds[sound]
 	voice.volume_db = _volumes[sound]
 	voice.global_position = at
+	# The same sample twice in a row sounds like a machine.
+	voice.pitch_scale = randf_range(0.94, 1.06)
 	voice.play()
 
 

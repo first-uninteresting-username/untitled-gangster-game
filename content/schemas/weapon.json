@@ -129,6 +129,18 @@
         "alt_recoil": {
           "type": "number",
           "minimum": 0
+        },
+        "alt_blast_radius": {
+          "type": "number",
+          "minimum": 0
+        },
+        "alt_blast_damage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "alt_blast_push": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "required": [
@@ -154,7 +166,10 @@
         "alt_pierce",
         "alt_push",
         "alt_impulse",
-        "alt_recoil"
+        "alt_recoil",
+        "alt_blast_radius",
+        "alt_blast_damage",
+        "alt_blast_push"
       ],
       "additionalProperties": false
     }

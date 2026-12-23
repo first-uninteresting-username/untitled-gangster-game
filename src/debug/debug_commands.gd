@@ -37,7 +37,7 @@ func _init(tree: SceneTree) -> void:
 	register("souls", "souls <amount>: set the carried souls", _cmd_souls)
 	register("save", "save [reset]: show the save, or erase it", _cmd_save)
 	register_spawner("prop", Prop.create)
-	register_spawner("npc", Cop.create)
+	register_spawner("npc", CopFactory.create)
 
 
 ## [param callback] takes a PackedStringArray of arguments and returns the text to print.

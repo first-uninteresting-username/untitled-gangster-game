@@ -1,0 +1,50 @@
+{
+  "id": "base:baton_cop",
+  "type": "npc",
+  "tags": [
+    "npc.law.police.rusher",
+    "hook.yank"
+  ],
+  "asset": "base:model/baton_cop",
+  "size": [
+    0.8,
+    1.8,
+    0.8
+  ],
+  "head_height": 1.27,
+  "mass_kg": 65,
+  "stats": {
+    "health": 45,
+    "souls": 40,
+    "move_speed": 12.5,
+    "patrol_speed": 1.5,
+    "get_up_s": 0.6,
+    "sight_range": 80,
+    "stagger_damage": 20,
+    "stagger_s": 0.5,
+    "react_min_s": 0.15,
+    "react_max_s": 0.7,
+    "dodge_speed": 9.5,
+    "dodge_aim_s": 0.2,
+    "dodge_cooldown_s": 1.6,
+    "panic_chance": 0.1,
+    "panic_s": 2.2,
+    "keep_min": 2.4,
+    "keep_max": 6,
+    "attack_wait_min_s": 0.35,
+    "attack_wait_max_s": 1.1,
+    "aim_s": 0.34,
+    "attack_damage": 16,
+    "shot_speed": 26,
+    "burst": 1,
+    "shot_interval_s": 0.13,
+    "spread_deg": 1.2,
+    "speed_spread_deg": 0.2,
+    "lead_min": 0.6,
+    "lead_max": 1.15,
+    "miss_offset": 2,
+    "fire_range": 40,
+    "wild_min_s": 0.5,
+    "wild_max_s": 1.2
+  }
+}

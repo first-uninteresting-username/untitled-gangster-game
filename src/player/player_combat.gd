@@ -52,6 +52,7 @@ var _numbers: TuningGroup = TuningGroup.new(Weapon.SHARED)
 var _input: InputFrame = InputFrame.new()
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 
+var _last_end: Vector3 = Vector3.ZERO
 var _since_hurt: float = 100.0
 var _fire_buffer: float = 0.0
 var _switch_left: float = 0.0
@@ -274,13 +275,35 @@ func _shoot(is_alt: bool) -> void:
 		var pierce: int = int(weapon.stat("alt_pierce")) if is_alt else 0
 		var end: Vector3 = _trace(from, direction, prefix, pierce, hits)
 		Events.shot_traced.emit(muzzle, end, pierce > 0)
+		_last_end = end
+	var blast_at: Vector3 = Vector3.INF
+	if is_alt and weapon.stat("alt_blast_radius") > 0.0:
+		blast_at = _last_end - forward * 0.3
 	Events.sound_made.emit(StringName(weapon.sound + ("_alt" if is_alt else "")), muzzle)
 	# One hit per target, however many pellets it took.
 	for target: Node3D in hits:
 		Damage.deal(target, hits[target])
+	# A shot into the sky does not burst.
+	if blast_at.is_finite() and from.distance_to(blast_at) < weapon.stat("range") - 1.0:
+		_burst(blast_at)
 	if is_alt and weapon.stat("alt_push") > 0.0:
 		body.push(-forward * weapon.stat("alt_push"))
 	fired.emit(weapon, is_alt)
+
+
+## The charged shot explodes where it stops.
+func _burst(at: Vector3) -> void:
+	var tags: Array[String] = ["damage.blast"]
+	tags.append_array(_context())
+	Blast.go(
+		body.get_world_3d(),
+		body,
+		at,
+		weapon.stat("alt_blast_radius"),
+		weapon.stat("alt_blast_damage"),
+		weapon.stat("alt_blast_push"),
+		tags,
+	)
 
 
 ## Follows one pellet and adds what it does to [param hits]. Returns where it stopped.
@@ -333,11 +356,18 @@ func _swing() -> void:
 		var angle: float = rad_to_deg(to.angle_to(forward))
 		if angle > number("melee_angle_deg") or not _sees(target, center):
 			continue
-		var push: Vector3 = (forward + Vector3.UP * MELEE_LIFT) * SWING_MASS_KG
+		var mass: float = minf((target as RigidBody3D).mass, SWING_MASS_KG)
+		var push: Vector3 = (forward + Vector3.UP * MELEE_LIFT) * mass
 		push *= number("melee_push")
 		var tags: Array[String] = ["damage.melee"]
 		tags.append_array(_context())
-		Damage.deal(target, Damage.create(body, number("melee_damage"), center, push, tags))
+		var amount: float = number("melee_damage")
+		var prop: Prop = target as Prop
+		if prop != null and prop.is_explosive():
+			# Kicked barrels go off where they land.
+			prop.arm(body)
+			amount = 0.0
+		Damage.deal(target, Damage.create(body, amount, center, push, tags))
 		has_hit = true
 	if has_hit:
 		Events.sound_made.emit(&"punch", body.chest())
@@ -404,6 +434,8 @@ func _on_anything_killed(victim: Health, hit: Damage) -> void:
 	if victim == health or not hit.is_by_player() or not Tags.any_match(victim.tags, "npc"):
 		return
 	body.slow_motion.add_kill()
+	# Killing keeps you moving.
+	body.dash_charge = minf(body.dash_charge + number("kill_dash"), body.values.dash_charges)
 	Events.sound_made.emit(&"splat", hit.position)
 
 # --- Helpers ---

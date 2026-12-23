@@ -1,27 +1,62 @@
 class_name WeaponView
 extends Node3D
-## Draws the held weapon in both views: recoil, reload, switching and melee. It only reads
-## [PlayerCombat], and never turns the camera, so the crosshair stays true.
+## Draws the held weapon in both views: recoil, pumping, reloading, shells, switching and melee. It
+## only reads [PlayerCombat], and never turns the view, so the crosshair stays true.
 
-const HIP: Vector3 = Vector3(0.26, -0.24, -0.55)
+const HIP: Vector3 = Vector3(0.22, -0.2, -0.46)
+## In the hand of the body's straight arm, from the shoulder.
+const SHOULDER: Vector3 = Vector3(0.335, 1.14, 0.0)
+const ARM: float = 0.5
 
 ## Models have their real size, which fills too much of a wide first-person view.
-const VIEW_SCALE: float = 0.62
-const SHOULDER: Vector3 = Vector3(0.42, 1.25, -0.35)
-const RECOIL_RATE: float = 13.0
-const SWING_RATE: float = 7.0
-const FLASH_S: float = 0.045
-const FLASH_COLOR: Color = Color(1.0, 0.85, 0.45)
-const SWAY: float = 0.006
+const VIEW_SCALE: float = 0.72
 
-var _models: Dictionary[String, Node3D] = { }
-var _model: Node3D = null
-var _flash: MeshInstance3D
-var _flash_left: float = 0.0
+## Recoil is a spring that every shot kicks.
+const SPRING: float = 230.0
+const DAMPING: float = 19.0
+const KICK: float = 17.0
+const SWING_RATE: float = 6.0
+const SWAY: float = 0.011
+const TURN_SWAY: float = 0.5
+const PUMP_DELAY_S: float = 0.16
+const PUMP_S: float = 0.3
+const PUMP_TRAVEL: float = 0.13
+const CHAMBERS: int = 6
+
+
+## One weapon model and the parts that move.
+class Model:
+	extends RefCounted
+
+	var root: Node3D
+	var muzzle: Node3D
+	var eject: Node3D
+	var cylinder: Node3D
+	var hammer: Node3D
+	var pump: Node3D
+	var arms: Array[Node3D] = []
+	var pump_rest: Vector3 = Vector3.ZERO
+
+
+var _models: Dictionary[String, Model] = { }
+var _model: Model = null
+var _flash: MuzzleFlash = MuzzleFlash.new()
+var _shells: CPUParticles3D = CPUParticles3D.new()
+var _glow: MeshInstance3D = MeshInstance3D.new()
 var _recoil: float = 0.0
+var _recoil_speed: float = 0.0
+var _roll: float = 0.0
 var _swing: float = 0.0
 var _raise: float = 0.0
 var _time: float = 0.0
+
+# Time since the shot, for the pump, and how far the cylinder has to turn.
+var _since_shot: float = 10.0
+var _has_ejected: bool = true
+var _cylinder_angle: float = 0.0
+var _cylinder_target: float = 0.0
+var _last_look: Vector2 = Vector2.ZERO
+var _lag: Vector2 = Vector2.ZERO
 
 @onready var _body: PlayerBody = get_parent()
 
@@ -29,20 +64,9 @@ var _time: float = 0.0
 func _ready() -> void:
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_flash = MeshInstance3D.new()
-	var mesh: SphereMesh = SphereMesh.new()
-	mesh.radius = 0.11
-	mesh.height = 0.22
-	mesh.radial_segments = 6
-	mesh.rings = 2
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = FLASH_COLOR
-	mesh.material = material
-	_flash.mesh = mesh
-	_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_flash.hide()
 	add_child(_flash)
+	_build_shells()
+	_build_glow()
 	_connect_combat.call_deferred()
 
 
@@ -51,52 +75,106 @@ func _process(delta: float) -> void:
 		return
 	var combat: PlayerCombat = _body.combat
 	_time += delta
-	_recoil *= exp(-RECOIL_RATE * delta)
 	_swing = maxf(_swing - SWING_RATE * delta, 0.0)
-	_raise *= exp(-18.0 * delta)
-	_flash_left -= delta
-	_flash.visible = _flash_left > 0.0
+	_raise *= exp(-16.0 * delta)
+	_spring(minf(delta, 0.033))
 	visible = not combat.health.is_dead()
-	var frame: Transform3D = _body.camera.global_transform
-	var place: Vector3 = HIP
-	if _body.third_person:
-		var at: Vector3 = _body.get_global_transform_interpolated().origin
-		var low: float = _body.eye_height() + PlayerBody.EYE_BELOW_TOP - PlayerBody.STAND_HEIGHT
-		frame = Transform3D(_body.view_basis(), at + Vector3.UP * low)
-		place = SHOULDER.rotated(Vector3.UP, _body.yaw)
-		frame.origin += place
-		place = Vector3.ZERO
-	else:
-		var stride: float = clampf(_body.horizontal_speed() / 11.0, 0.0, 1.0)
-		stride *= float(_body.grounded)
-		place += Vector3(sin(_time * 7.0), absf(cos(_time * 7.0)), 0.0) * SWAY * stride
-	var progress: float = combat.reload_progress()
-	var dip: float = sin(clampf(progress, 0.0, 1.0) * PI)
-	var shake: float = combat.weapon.charge * 0.004 * sin(_time * 90.0)
-	place += Vector3(shake, -0.1 * dip - 0.3 * _raise, 0.13 * _recoil)
-	# The swing sweeps the weapon across the view.
-	var sweep: float = sin(_swing * PI)
-	place += Vector3(-0.3, 0.08, -0.25) * sweep
-	var turn: Vector3 = Vector3(0.45 * _recoil - 0.7 * dip - _raise, 0.9 * sweep, 0.6 * dip + sweep)
-	var size: float = 1.0 if _body.third_person else VIEW_SCALE
-	var pose: Basis = Basis.from_euler(turn) * Basis.from_scale(Vector3.ONE * size)
-	global_transform = frame * Transform3D(pose, place)
+	_move_parts(combat, delta)
+	_place(combat, delta)
 
 
 ## The muzzle of the drawn weapon, where tracers start.
 func muzzle() -> Vector3:
-	if _model == null:
-		return _body.eye()
-	return (_model.get_node("Muzzle") as Node3D).global_position
+	return _body.eye() if _model == null else _model.muzzle.global_position
+
+
+func _spring(delta: float) -> void:
+	_recoil_speed += (-SPRING * _recoil - DAMPING * _recoil_speed) * delta
+	_recoil += _recoil_speed * delta
+
+
+func _place(combat: PlayerCombat, delta: float) -> void:
+	# The body has its own.
+	for arm: Node3D in _model.arms:
+		arm.visible = not _body.third_person
+	var frame: Transform3D = _body.camera.global_transform
+	var place: Vector3 = Vector3.ZERO
+	var turn: Vector3 = Vector3.ZERO
+	if _body.third_person:
+		var at: Vector3 = _body.get_global_transform_interpolated().origin
+		var low: float = _body.eye_height() + PlayerBody.EYE_BELOW_TOP - PlayerBody.STAND_HEIGHT
+		frame = Transform3D(_body.view_basis(), at + Vector3.UP * low)
+		frame.origin += SHOULDER.rotated(Vector3.UP, _body.yaw)
+		place = Vector3.FORWARD * ARM
+	else:
+		place = HIP
+		var stride: float = clampf(_body.horizontal_speed() / 11.0, 0.0, 1.0)
+		stride *= float(_body.grounded)
+		place += Vector3(sin(_time * 8.0), -absf(cos(_time * 8.0)), 0.0) * SWAY * stride
+		# The weapon follows the view a little late.
+		var look: Vector2 = Vector2(_body.yaw, _body.pitch)
+		var moved: Vector2 = Vector2(wrapf(look.x - _last_look.x, -PI, PI), look.y - _last_look.y)
+		_last_look = look
+		_lag = ((_lag + moved) * exp(-14.0 * delta)).limit_length(0.25)
+		turn += Vector3(-_lag.y, -_lag.x, _lag.x) * TURN_SWAY
+		place.y -= clampf(_body.velocity.y * 0.0018, -0.05, 0.05)
+	var reload: float = sin(clampf(combat.reload_progress(), 0.0, 1.0) * PI)
+	var charge: float = combat.weapon.charge
+	var shake: Vector3 = Vector3(sin(_time * 90.0), cos(_time * 77.0), 0.0) * charge * 0.005
+	place += shake + Vector3(-0.05, 0.03, 0.05) * charge
+	place += Vector3(0.0, -0.07 * reload - 0.35 * _raise, 0.2 * _recoil)
+	var sweep: float = sin(_swing * PI)
+	place += Vector3(-0.34, 0.1, -0.3) * sweep
+	turn += Vector3(0.75 * _recoil - 0.9 * _raise, 1.0 * sweep, _roll * _recoil + 1.1 * sweep)
+	turn += Vector3(0.35, 0.25, 0.75) * reload
+	var size: float = 1.0 if _body.third_person else VIEW_SCALE
+	var pose: Basis = Basis.from_euler(turn) * Basis.from_scale(Vector3.ONE * size)
+	global_transform = frame * Transform3D(pose, place)
+	_flash.global_transform = Transform3D(global_basis.orthonormalized(), muzzle())
+	_glow.global_position = muzzle()
+	_glow.visible = charge > 0.0
+	_glow.scale = Vector3.ONE * (0.2 + charge) * (
+		1.25 if charge >= 1.0 and int(_time * 24.0) % 2 else 1.0
+	)
+
+
+func _move_parts(combat: PlayerCombat, delta: float) -> void:
+	_since_shot += delta
+	if _model.cylinder != null:
+		if combat.weapon.is_reloading():
+			_cylinder_target += delta * 24.0
+		_cylinder_angle = lerpf(_cylinder_angle, _cylinder_target, 1.0 - exp(-22.0 * delta))
+		_model.cylinder.rotation.z = _cylinder_angle
+		_model.hammer.rotation.x = 0.7 * maxf(combat.weapon.charge, clampf(_recoil * 2.0, 0.0, 1.0))
+	if _model.pump != null:
+		var way: float = clampf((_since_shot - PUMP_DELAY_S) / PUMP_S, 0.0, 1.0)
+		if combat.weapon.is_reloading():
+			way = fposmod(combat.reload_progress() * 3.0, 1.0)
+		_model.pump.position = _model.pump_rest + Vector3.BACK * PUMP_TRAVEL * sin(way * PI)
+		if not _has_ejected and way > 0.35:
+			_has_ejected = true
+			_eject(1)
+			Events.sound_made.emit(&"pump", _body.chest())
 
 
 func _connect_combat() -> void:
 	for weapon: Weapon in _body.combat.weapons:
-		var model: Node3D = Content.create_asset(weapon.asset)
-		for part: Node in model.find_children("*", "GeometryInstance3D", true, false):
+		var model: Model = Model.new()
+		model.root = Content.create_asset(weapon.asset)
+		for part: Node in model.root.find_children("*", "GeometryInstance3D", true, false):
 			(part as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		model.hide()
-		add_child(model)
+		model.muzzle = _part(model.root, "Muzzle")
+		model.eject = _part(model.root, "Eject")
+		model.cylinder = _part(model.root, "Cylinder")
+		model.hammer = _part(model.root, "Hammer")
+		model.pump = _part(model.root, "Pump")
+		for arm: String in ["ArmL", "ArmR"]:
+			if _part(model.root, arm) != null:
+				model.arms.append(_part(model.root, arm))
+		if model.pump != null:
+			model.pump_rest = model.pump.position
+		model.root.hide()
+		add_child(model.root)
 		_models[weapon.id] = model
 	_body.combat.switched.connect(_show_weapon)
 	_body.combat.fired.connect(_on_fired)
@@ -104,20 +182,81 @@ func _connect_combat() -> void:
 		func() -> void:
 			_swing = 1.0,
 	)
+	_body.combat.reload_pressed.connect(_on_reload_pressed)
 	_show_weapon(_body.combat.weapon)
 
 
 func _show_weapon(weapon: Weapon) -> void:
 	for id: String in _models:
-		_models[id].visible = id == weapon.id
+		_models[id].root.visible = id == weapon.id
 	_model = _models[weapon.id]
 	_raise = 1.0
 	_recoil = 0.0
+	_recoil_speed = 0.0
+	_has_ejected = true
 
 
 func _on_fired(weapon: Weapon, is_alt: bool) -> void:
-	_recoil = weapon.stat("alt_recoil" if is_alt else "recoil")
-	_body.camera.shake(_recoil * 0.35)
-	_flash.position = (_model.get_node("Muzzle") as Node3D).position
-	_flash.scale = Vector3.ONE * (0.6 + _recoil * 0.7)
-	_flash_left = FLASH_S if Settings.flag("flashing_effects") else 0.0
+	var strength: float = weapon.stat("alt_recoil" if is_alt else "recoil")
+	_recoil_speed += KICK * strength
+	_roll = randf_range(-0.5, 0.5)
+	_since_shot = 0.0
+	_has_ejected = _model.pump == null
+	_cylinder_target += TAU / CHAMBERS
+	_body.camera.shake(0.12 + strength * 0.3)
+	_flash.fire(0.65 + strength * 0.55)
+
+
+## A revolver throws out all its shells at once.
+func _on_reload_pressed(result: Weapon.ReloadPress) -> void:
+	if result == Weapon.ReloadPress.STARTED and _model.cylinder != null:
+		_eject(CHAMBERS)
+	elif result == Weapon.ReloadPress.PERFECT:
+		_recoil_speed += KICK * 0.4
+
+
+func _eject(count: int) -> void:
+	_shells.amount = count
+	_shells.global_position = _model.eject.global_position
+	_shells.restart()
+
+
+func _build_shells() -> void:
+	var mesh: CylinderMesh = CylinderMesh.new()
+	mesh.top_radius = 0.012
+	mesh.bottom_radius = 0.012
+	mesh.height = 0.05
+	mesh.radial_segments = 6
+	mesh.rings = 0
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = Color(1.0, 0.65, 0.15)
+	mesh.material = material
+	_shells.mesh = mesh
+	_shells.emitting = false
+	_shells.one_shot = true
+	_shells.explosiveness = 1.0
+	_shells.lifetime = 0.8
+	_shells.direction = Vector3(1.0, 1.1, 0.2)
+	_shells.spread = 14.0
+	_shells.gravity = Vector3.DOWN * 12.0
+	_shells.initial_velocity_min = 2.2
+	_shells.initial_velocity_max = 3.4
+	_shells.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_shells)
+
+
+func _build_glow() -> void:
+	var mesh: SphereMesh = SphereMesh.new()
+	mesh.radius = 0.055
+	mesh.height = 0.11
+	mesh.radial_segments = 8
+	mesh.rings = 4
+	mesh.material = CombatEffects.glow(Color(1.0, 0.45, 0.1))
+	_glow.mesh = mesh
+	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glow.hide()
+	add_child(_glow)
+
+
+static func _part(model: Node3D, part_name: String) -> Node3D:
+	return model.find_child(part_name, true, false) as Node3D

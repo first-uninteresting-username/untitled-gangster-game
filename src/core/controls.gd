@@ -41,6 +41,38 @@ const TAP_HOLDS: Array[Dictionary] = [
 	{ "action": &"next_or_wheel", "tap": GameButton.WEAPON_NEXT, "hold": GameButton.WEAPON_WHEEL },
 ]
 
+const MOUSE_NAMES: Dictionary[MouseButton, String] = {
+	MOUSE_BUTTON_LEFT: "LMB",
+	MOUSE_BUTTON_RIGHT: "RMB",
+	MOUSE_BUTTON_MIDDLE: "MMB",
+	MOUSE_BUTTON_WHEEL_UP: "Wheel up",
+	MOUSE_BUTTON_WHEEL_DOWN: "Wheel down",
+}
+const PAD_NAMES: Dictionary[JoyButton, String] = {
+	JOY_BUTTON_A: "A",
+	JOY_BUTTON_B: "B",
+	JOY_BUTTON_X: "X",
+	JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_BACK: "View",
+	JOY_BUTTON_START: "Menu",
+	JOY_BUTTON_LEFT_STICK: "L3",
+	JOY_BUTTON_RIGHT_STICK: "R3",
+	JOY_BUTTON_LEFT_SHOULDER: "LB",
+	JOY_BUTTON_RIGHT_SHOULDER: "RB",
+	JOY_BUTTON_DPAD_UP: "D-pad up",
+	JOY_BUTTON_DPAD_DOWN: "D-pad down",
+	JOY_BUTTON_DPAD_LEFT: "D-pad left",
+	JOY_BUTTON_DPAD_RIGHT: "D-pad right",
+}
+const AXIS_NAMES: Dictionary[JoyAxis, String] = {
+	JOY_AXIS_LEFT_X: "Left stick X",
+	JOY_AXIS_LEFT_Y: "Left stick Y",
+	JOY_AXIS_RIGHT_X: "Right stick X",
+	JOY_AXIS_RIGHT_Y: "Right stick Y",
+	JOY_AXIS_TRIGGER_LEFT: "LT",
+	JOY_AXIS_TRIGGER_RIGHT: "RT",
+}
+
 
 ## Returns the InputMap action for a gameplay button.
 static func action(button: GameButton) -> StringName:
@@ -58,6 +90,104 @@ static func install() -> void:
 		for event: InputEvent in map[name]:
 			event.device = -1
 			InputMap.action_add_event(name, event)
+
+
+static func is_from_controller(event: InputEvent) -> bool:
+	return event is InputEventJoypadButton or event is InputEventJoypadMotion
+
+
+## Returns the binding of an action on one kind of device, or null.
+static func binding(name: StringName, controller: bool) -> InputEvent:
+	for event: InputEvent in InputMap.action_get_events(name):
+		if is_from_controller(event) == controller:
+			return event
+	return null
+
+
+## Replaces the binding of an action on the event's kind of device. If another action used the
+## event, that action takes the old one, so nothing becomes unreachable.
+static func rebind(name: StringName, event: InputEvent) -> void:
+	var controller: bool = is_from_controller(event)
+	var old: InputEvent = binding(name, controller)
+	event.device = -1
+	for other: StringName in _defaults():
+		var used: InputEvent = binding(other, controller)
+		if other == name or used == null or not used.is_match(event):
+			continue
+		InputMap.action_erase_event(other, used)
+		if old != null:
+			InputMap.action_add_event(other, old)
+	if old != null:
+		InputMap.action_erase_event(name, old)
+	InputMap.action_add_event(name, event)
+
+
+## A short name for a prompt, such as "Space" or "RB".
+static func describe(event: InputEvent) -> String:
+	if event is InputEventKey:
+		var physical: Key = (event as InputEventKey).physical_keycode
+		if DisplayServer.get_name() == "headless":
+			return OS.get_keycode_string(physical)
+		return OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(physical))
+	if event is InputEventMouseButton:
+		var button: MouseButton = (event as InputEventMouseButton).button_index
+		return MOUSE_NAMES.get(button, "Mouse %d" % button)
+	if event is InputEventJoypadButton:
+		var button: JoyButton = (event as InputEventJoypadButton).button_index
+		return PAD_NAMES.get(button, "Button %d" % button)
+	if event is InputEventJoypadMotion:
+		var motion: InputEventJoypadMotion = event
+		var axis: String = AXIS_NAMES.get(motion.axis, "Axis %d" % motion.axis)
+		if motion.axis >= JOY_AXIS_TRIGGER_LEFT:
+			return axis
+		return axis + (" +" if motion.axis_value > 0.0 else " -")
+	return "-"
+
+
+## The prompt for a gameplay button on the device used last.
+static func prompt(button: GameButton, controller: bool) -> String:
+	var event: InputEvent = binding(action(button), controller)
+	if event == null and controller:
+		for pair: Dictionary in TAP_HOLDS:
+			if pair["hold"] == button:
+				return "hold " + describe(binding(pair["action"], true))
+			if pair["tap"] == button:
+				return describe(binding(pair["action"], true))
+	return describe(event)
+
+
+static func event_to_json(event: InputEvent) -> Dictionary:
+	if event is InputEventKey:
+		return { "kind": "key", "code": (event as InputEventKey).physical_keycode }
+	if event is InputEventMouseButton:
+		return { "kind": "mouse", "code": (event as InputEventMouseButton).button_index }
+	if event is InputEventJoypadButton:
+		return { "kind": "pad", "code": (event as InputEventJoypadButton).button_index }
+	var motion: InputEventJoypadMotion = event
+	return { "kind": "axis", "code": motion.axis, "sign": signf(motion.axis_value) }
+
+
+## Returns null if the data is not a binding.
+static func event_from_json(data: Dictionary) -> InputEvent:
+	var code: Variant = data.get("code")
+	if code is not float and code is not int:
+		return null
+	match data.get("kind"):
+		"key":
+			return _key(int(code as float) as Key)
+		"mouse":
+			return _mouse(int(code as float) as MouseButton)
+		"pad":
+			return _pad(int(code as float) as JoyButton)
+		"axis":
+			var direction: float = -1.0 if data.get("sign") == -1.0 else 1.0
+			return _axis(int(code as float) as JoyAxis, direction)
+	return null
+
+
+## The actions a player can rebind, in menu order.
+static func rebindable() -> Array[StringName]:
+	return _defaults().keys()
 
 
 static func _defaults() -> Dictionary[StringName, Array]:

@@ -11,6 +11,7 @@
     "props/barrel.json",
     "props/crate.json",
     "props/dummy.json",
+    "props/heavy_crate.json",
     "tuning/player_movement.json"
   ]
 }

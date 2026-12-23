@@ -17,11 +17,15 @@ func _ready() -> void:
 
 ## Reads all values from `Content` again and drops live edits.
 func reload() -> void:
+	var old: Dictionary[String, float] = _values.duplicate()
 	_values.clear()
 	for entry: Dictionary in Content.of_type("tuning"):
 		for key: String in entry["values"]:
 			_values["%s.%s" % [entry["id"], key]] = entry["values"][key]
 	_defaults = _values.duplicate()
+	for path: String in _values:
+		if old.has(path) and old[path] != _values[path]:
+			Events.tuning_changed.emit(path, _values[path])
 
 
 func paths() -> Array[String]:

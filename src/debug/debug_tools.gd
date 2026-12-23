@@ -37,7 +37,8 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if _overlay.visible:
-		_overlay.text = _overlay_text()
+		# Keep out of the pause menu's way.
+		_overlay.text = "" if get_tree().paused else _overlay_text()
 
 
 func _input(event: InputEvent) -> void:
@@ -70,6 +71,12 @@ func _input(event: InputEvent) -> void:
 		_:
 			return
 	get_viewport().set_input_as_handled()
+
+
+## Adds a console command, if the tools are on.
+func register_command(name: String, help: String, callback: Callable) -> void:
+	if commands != null:
+		commands.register(name, help, callback)
 
 
 ## Runs a console command and prints its result.
@@ -143,6 +150,10 @@ func _toggle_panel(panel: Control) -> void:
 func _update_focus() -> void:
 	PlayerInput.enabled = not is_open()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if is_open() else Input.MOUSE_MODE_CAPTURED
+	if get_tree().paused:
+		# The pause menu keeps the input when a panel closes over it.
+		PlayerInput.enabled = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if _console.visible:
 		_line.grab_focus()
 	else:
@@ -196,6 +207,16 @@ func _overlay_text() -> String:
 		var flat: float = Vector2(player.velocity.x, player.velocity.z).length()
 		lines.append("state %s  position %.2v" % [player.state_name(), player.global_position])
 		lines.append("speed %.1f m/s  horizontal %.1f m/s" % [player.velocity.length(), flat])
+		var target: String = GrappleHook.Kind.find_key(player.hook.target.kind)
+		lines.append(
+			"dash %.2f  wall jumps %d  slow motion %.2f  hook target %s"
+			% [
+				player.dash_charge,
+				player.wall_jumps_left,
+				player.slow_motion.meter,
+				target.to_lower(),
+			],
+		)
 	var device: String = "controller" if PlayerInput.is_gamepad else "keyboard and mouse"
 	lines.append("input %s  buttons %s" % [device, _held_buttons()])
 	var heat: String = "off" if Cheats.forced_heat < 0 else str(Cheats.forced_heat)

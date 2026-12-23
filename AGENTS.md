@@ -27,12 +27,15 @@ Everything runs through `just` inside the Nix dev shell. If `just` is not on `PA
 The target layout is in `SPEC.md` section 13. Create a directory when its first real file lands.
 
 - `src/core/`: shared systems. Autoloads: `Events` (cross-system signals), `Clock` (the only owner of time scale),
-  `Content` (entries by ID and tag), `Tuning` (live-editable numbers).
-- `src/player/`: `PlayerInput` (autoload) samples, records and replays input. `PlayerBody` is the player.
+  `Content` (entries by ID and tag), `Tuning` (live-editable numbers), `Settings` (options and bindings), `Audio`.
+- `src/player/`: `PlayerInput` (autoload) samples, records and replays input. `PlayerBody` is the movement simulation;
+  camera, visuals and sound only read it. Add a movement number to both `player_movement.json` and `MovementValues`.
+- `src/ui/`: HUD, pause menu, signs. `src/world/playground.gd` builds the M1 test level.
 - `src/debug/`: the `Debug` autoload. Add a console command with `Debug.commands.register`.
 - `content/`: `base/` is the base game's pack, `schemas/` has one schema per content type. List every new file in
   `base/mod.json`.
 - `tests/unit/`: GUT tests named `test_*.gd`, extending `GutTest`.
+- `tests/scenario/`: movement tests extending `MovementScenario`. Use `play_all` to compare tick rates.
 - `addons/gut/`: vendored GUT 9.7.1. Do not edit it; replace the whole directory to upgrade.
 - `docs/decisions.md`: record any change to a design default here, with the reason.
 - `docs/art-requests.md`: request art here if you are not Claude Opus 5.6.

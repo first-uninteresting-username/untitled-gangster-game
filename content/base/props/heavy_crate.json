@@ -1,0 +1,15 @@
+{
+  "id": "base:heavy_crate",
+  "type": "prop",
+  "tags": [
+    "prop.physics"
+  ],
+  "asset": "base:placeholder/box",
+  "shape": "box",
+  "size": [
+    2.4,
+    2.4,
+    2.4
+  ],
+  "mass_kg": 4000
+}

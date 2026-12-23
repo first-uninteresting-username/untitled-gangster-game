@@ -13,6 +13,9 @@ const STICK_RADIANS_PER_S: float = 4.0
 ## How far a stick must move to count as switching to the controller. Above typical drift.
 const DEVICE_SWITCH_THRESHOLD: float = 0.5
 
+## Controller aim assist: how much a hook target near the crosshair slows the stick.
+const AIM_FRICTION: float = 0.55
+
 ## The input for the current physics tick.
 var current: InputFrame = InputFrame.new()
 
@@ -24,10 +27,16 @@ var enabled: bool = true:
 
 var is_gamepad: bool = false
 
+## Set by the player when something to aim at is near the crosshair.
+var is_near_target: bool = false
+
 var _mouse_pixels: Vector2 = Vector2.ZERO
 
 # Buttons pressed since the last tick. Keeps presses that end before the next tick samples them.
 var _latched: int = 0
+
+# The crouch state while the "toggle crouch" option is on.
+var _crouch_toggled: bool = false
 
 # When each tap-or-hold button went down, in real milliseconds.
 var _tap_started: Dictionary[StringName, int] = { }
@@ -39,6 +48,7 @@ var _replay_index: int = 0
 
 func _enter_tree() -> void:
 	Controls.install()
+	Settings.apply_bindings()
 	# Sample before anything simulates.
 	process_physics_priority = -1000
 
@@ -67,6 +77,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	for button: Controls.GameButton in Controls.GameButton.values():
 		if event.is_action_pressed(Controls.action(button)):
 			_latched |= 1 << button
+			if button == Controls.GameButton.CROUCH:
+				_crouch_toggled = not _crouch_toggled
 	for pair: Dictionary in Controls.TAP_HOLDS:
 		var action: StringName = pair["action"]
 		if event.is_action_pressed(action):
@@ -113,6 +125,34 @@ func is_replaying() -> bool:
 	return _replay != null
 
 
+## The view change since the last tick, which the next frame's `look` will contain. The camera adds
+## it, so aiming reacts at the display's rate instead of the tick rate.
+func pending_look() -> Vector2:
+	if not enabled or _replay != null:
+		return Vector2.ZERO
+	var ticks: float = Engine.get_physics_interpolation_fraction()
+	return _look(_mouse_pixels, _stick_look() * ticks)
+
+
+func _look(mouse_pixels: Vector2, stick: Vector2) -> Vector2:
+	var look: Vector2 = -(
+		mouse_pixels * MOUSE_RADIANS_PER_PIXEL * Settings.number("mouse_sensitivity")
+	)
+	look -= stick
+	if Settings.flag("invert_look"):
+		look.y = -look.y
+	return look
+
+
+## The stick's turn during one tick.
+func _stick_look() -> Vector2:
+	var stick: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
+	# Squared response for fine aim. Tick rate is constant in real time, whatever the time scale.
+	stick *= stick.length() * STICK_RADIANS_PER_S / Engine.physics_ticks_per_second
+	stick *= Settings.number("stick_sensitivity")
+	return stick * AIM_FRICTION if is_near_target and Settings.flag("aim_assist") else stick
+
+
 func _advance_replay() -> void:
 	if _replay_index < _replay.frames.size():
 		current = _replay.frames[_replay_index]
@@ -128,10 +168,7 @@ func _sample(previous_held: int) -> InputFrame:
 	if not enabled:
 		return frame
 	frame.move = Input.get_vector(&"move_left", &"move_right", &"move_back", &"move_forward")
-	var stick: Vector2 = Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
-	# Squared response for fine aim. Tick rate is constant in real time, whatever the time scale.
-	stick *= stick.length() * STICK_RADIANS_PER_S / Engine.physics_ticks_per_second
-	frame.look = -(_mouse_pixels * MOUSE_RADIANS_PER_PIXEL + stick)
+	frame.look = _look(_mouse_pixels, _stick_look())
 	frame.held = _latched
 	for button: Controls.GameButton in Controls.GameButton.values():
 		if Input.is_action_pressed(Controls.action(button)):
@@ -140,7 +177,17 @@ func _sample(previous_held: int) -> InputFrame:
 		var started: int = _tap_started.get(pair["action"], -1)
 		if started >= 0 and Time.get_ticks_msec() - started >= TAP_MAX_MS:
 			frame.held |= 1 << (pair["hold"] as int)
+	if Settings.flag("toggle_crouch"):
+		var crouch: int = 1 << Controls.GameButton.CROUCH
+		frame.held = frame.held | crouch if _crouch_toggled else frame.held & ~crouch
 	frame.pressed = frame.held & ~previous_held
+	if Settings.flag("hold_slow_motion"):
+		# The simulation toggles on a press, so letting go counts as one too.
+		var slow: int = 1 << Controls.GameButton.SLOW_MOTION
+		var is_slow: bool = Clock.get_scale(SlowMotion.SOURCE) < 1.0
+		frame.pressed &= ~slow
+		if frame.held & slow != previous_held & slow and is_slow != (frame.held & slow != 0):
+			frame.pressed |= slow
 	_latched = 0
 	_mouse_pixels = Vector2.ZERO
 	return frame
@@ -150,6 +197,7 @@ func _clear_pending() -> void:
 	_latched = 0
 	_mouse_pixels = Vector2.ZERO
 	_tap_started.clear()
+	_crouch_toggled = false
 
 
 func _track_device(event: InputEvent) -> void:

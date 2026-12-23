@@ -3,7 +3,8 @@
 A single-player, open-world FPS/TPS in a dense low-poly city, with fast movement, a grappling hook and escalating
 chaos. The name is a placeholder.
 
-**Status:** foundation only: a gray-box room to fly through and debug tools. There is no gameplay yet. The full design is in [SPEC.md](SPEC.md).
+**Status:** a gray-box playground for the movement: running, dashing, sliding, slamming, wall jumps, the hook and slow
+motion. There is no combat yet. The full design is in [SPEC.md](SPEC.md).
 
 ## Development
 
@@ -20,6 +21,18 @@ just export      # build Linux and Windows releases into build/
 ```
 
 Run `just` to list every command.
+
+### Controls
+
+| Action | Keyboard and mouse | Controller |
+| --- | --- | --- |
+| Jump, dash | Space, Shift | A, B |
+| Slide; slam in the air | Ctrl | RB |
+| Hook | E (hold) | LB (hold) |
+| Slow motion | Q | L3 |
+| Enter or leave a craft | G | X (hold) |
+| First or third person | C | D-pad down |
+| Pause, options, key bindings | Esc | Menu |
 
 ### Debug tools
 

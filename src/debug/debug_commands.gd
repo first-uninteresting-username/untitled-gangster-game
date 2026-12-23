@@ -28,6 +28,7 @@ func _init(tree: SceneTree) -> void:
 	register("tune", "tune [name [value]]: show or change tuning; tune export", _cmd_tune)
 	register("record", "record [name]: start, or stop and save", _cmd_record)
 	register("replay", "replay [name]: play a recording; again to stop", _cmd_replay)
+	register("refill", "refill: fill dash charges and the slow-motion meter", _cmd_refill)
 	register_spawner("prop", Prop.create)
 
 
@@ -176,6 +177,13 @@ func _cmd_record(args: PackedStringArray) -> String:
 	return "saved %d ticks to %s" % [recording.frames.size(), ProjectSettings.globalize_path(path)]
 
 
+func _cmd_refill(_args: PackedStringArray) -> String:
+	if player() == null:
+		return "no player"
+	player().refill()
+	return "refilled"
+
+
 func _cmd_replay(args: PackedStringArray) -> String:
 	if player() == null:
 		return "no player"
@@ -206,9 +214,8 @@ func _recording_path(args: PackedStringArray) -> String:
 
 ## Returns a point 1 m off the surface under the crosshair, or a point in front of the camera.
 func _aim_point() -> Vector3:
-	var camera: Camera3D = player().camera
-	var from: Vector3 = camera.global_position
-	var forward: Vector3 = -camera.global_basis.z
+	var from: Vector3 = player().view_origin()
+	var forward: Vector3 = -player().view_basis().z
 	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		from,
 		from + forward * AIM_RANGE,

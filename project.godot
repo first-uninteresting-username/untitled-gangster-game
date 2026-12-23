@@ -21,6 +21,8 @@ Events="*res://src/core/events.gd"
 Clock="*res://src/core/clock.gd"
 Content="*res://src/core/content_registry.gd"
 Tuning="*res://src/core/tuning.gd"
+Settings="*res://src/core/settings.gd"
+Audio="*res://src/core/audio_buses.gd"
 PlayerInput="*res://src/player/player_input.gd"
 Debug="*res://src/debug/debug_tools.gd"
 

@@ -2,7 +2,7 @@ class_name InputRecording
 extends RefCounted
 ## A replayable run: the player's start state and one [InputFrame] per physics tick.
 
-const FORMAT: int = 1
+const FORMAT: int = 2
 const DIR: String = "user://recordings"
 
 var tick_rate: int = Engine.physics_ticks_per_second

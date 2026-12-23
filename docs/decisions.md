@@ -2,6 +2,27 @@
 
 Changes to design defaults in `SPEC.md`, and technical choices it leaves open. Newest first.
 
+## 2026-12-23: movement (M1)
+
+Tests check these rules. Whether they are fun is the owner's call; every number is live-tunable with F2.
+
+- **The body is a cylinder, not a capsule,** so it leaves ledges cleanly and steps are not ramps.
+- **The simulation is one function,** `PlayerBody.simulate(input, real_delta)`. Tests run it in a loop at 60, 120 and
+  240 Hz. It splits a tick where a dash, slide phase or mantle ends, so timing does not depend on the tick rate.
+- **A plain dash fades** toward the speed before it, or running speed. A jump, slide or hook during the fade keeps the
+  speed. A dash cancels a fall, but continues a rise afterward.
+- **Slide boosts recharge over 0.7 s,** about one full jump. This is what makes mashing crouch weak.
+- **Slam needs a crouch press at least 3 m up.** Below that, held crouch means "slide on landing".
+- **The rope turns the player instead of taking speed.** It always shortens a little. Above 42 m/s it only steers, so
+  chained swings cannot gain speed without limit.
+- **Aim assist for the hook skips floors.** Otherwise, looking at the horizon targets the street.
+- **A fast player knocks light objects away** instead of stopping dead. The tag `hook.yank` marks them.
+- **Coyote time and the hook's delays use game time;** jump, hook and interact buffers use real time.
+- **Camera effects roll and move the view but never turn it,** so the crosshair is always the true aim.
+- **`TestCraft` stands in for vehicles,** which arrive in M3. It exists to test hooking, hijacking and leaving.
+- **Recordings are format 2** and hold the full movement state. They do not hold the rope, vehicles or props.
+- **Sounds are synthesized at startup** in `PlayerFeedback`. They are placeholders until M6.
+
 ## 2026-12-23: foundation systems
 
 - **The input map is code** (`src/core/controls.gd`), because the form in `project.godot` is unreadable in a diff.

@@ -2,6 +2,9 @@ class_name Prop
 extends RigidBody3D
 ## A physics object built from a content entry of type "prop".
 
+## Props with this tag are light: the hook yanks them, and a fast player knocks them away.
+const YANK_TAG: String = "hook.yank"
+
 var content_id: String = ""
 
 
@@ -9,6 +12,8 @@ static func create(entry: Dictionary) -> Prop:
 	var prop: Prop = Prop.new()
 	prop.content_id = entry["id"]
 	prop.mass = entry["mass_kg"]
+	if Tags.any_match(ContentRegistry.tags_of(entry), YANK_TAG):
+		prop.add_to_group(GrappleHook.YANK_GROUP)
 	var size: Vector3 = Vector3(entry["size"][0], entry["size"][1], entry["size"][2])
 	var collision: CollisionShape3D = CollisionShape3D.new()
 	collision.shape = _shape(entry["shape"], size)

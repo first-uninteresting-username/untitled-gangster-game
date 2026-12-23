@@ -1,15 +1,15 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=8 format=3]
 
-[ext_resource type="Script" path="res://src/core/main.gd" id="1"]
-[ext_resource type="Script" path="res://src/player/player_body.gd" id="2"]
-
-[sub_resource type="StandardMaterial3D" id="gray"]
-albedo_color = Color(0.5, 0.5, 0.5, 1)
-
-[sub_resource type="StandardMaterial3D" id="dark"]
-albedo_color = Color(0.3, 0.3, 0.3, 1)
+[ext_resource type="Script" path="res://src/core/main.gd" id="main"]
+[ext_resource type="PackedScene" path="res://src/player/player.tscn" id="player"]
+[ext_resource type="Script" path="res://src/ui/hud.gd" id="hud"]
+[ext_resource type="Script" path="res://src/ui/pause_menu.gd" id="menu"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.24, 0.36, 0.6, 1)
+sky_horizon_color = Color(0.86, 0.72, 0.6, 1)
+ground_bottom_color = Color(0.16, 0.17, 0.2, 1)
+ground_horizon_color = Color(0.86, 0.72, 0.6, 1)
 
 [sub_resource type="Sky" id="sky"]
 sky_material = SubResource("sky_material")
@@ -17,109 +17,28 @@ sky_material = SubResource("sky_material")
 [sub_resource type="Environment" id="environment"]
 background_mode = 2
 sky = SubResource("sky")
-
-[sub_resource type="CapsuleShape3D" id="player"]
-radius = 0.4
-height = 1.8
-
-[sub_resource type="BoxShape3D" id="Floor_shape"]
-size = Vector3(200, 1, 200)
-
-[sub_resource type="BoxMesh" id="Floor_mesh"]
-material = SubResource("dark")
-size = Vector3(200, 1, 200)
-
-[sub_resource type="BoxShape3D" id="BlockA_shape"]
-size = Vector3(10, 20, 10)
-
-[sub_resource type="BoxMesh" id="BlockA_mesh"]
-material = SubResource("gray")
-size = Vector3(10, 20, 10)
-
-[sub_resource type="BoxShape3D" id="BlockB_shape"]
-size = Vector3(16, 8, 12)
-
-[sub_resource type="BoxMesh" id="BlockB_mesh"]
-material = SubResource("gray")
-size = Vector3(16, 8, 12)
-
-[sub_resource type="BoxShape3D" id="BlockC_shape"]
-size = Vector3(6, 3, 6)
-
-[sub_resource type="BoxMesh" id="BlockC_mesh"]
-material = SubResource("gray")
-size = Vector3(6, 3, 6)
-
-[sub_resource type="BoxShape3D" id="BlockD_shape"]
-size = Vector3(8, 40, 8)
-
-[sub_resource type="BoxMesh" id="BlockD_mesh"]
-material = SubResource("gray")
-size = Vector3(8, 40, 8)
+tonemap_mode = 3
+fog_enabled = true
+fog_light_color = Color(0.78, 0.68, 0.62, 1)
+fog_density = 0.0012
 
 [node name="Main" type="Node3D"]
-script = ExtResource("1")
+script = ExtResource("main")
 
 [node name="Environment" type="WorldEnvironment" parent="."]
 environment = SubResource("environment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 30, 0)
+transform = Transform3D(0.819152, 0.368688, -0.439385, 0, 0.766044, 0.642788, 0.573576, -0.526541, 0.627507, 0, 0, 0)
+light_color = Color(1, 0.94, 0.84, 1)
 shadow_enabled = true
+directional_shadow_max_distance = 220.0
 
-[node name="Floor" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+[node name="Player" parent="." instance=ExtResource("player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 5)
 
-[node name="Shape" type="CollisionShape3D" parent="Floor"]
-shape = SubResource("Floor_shape")
+[node name="Hud" type="CanvasLayer" parent="."]
+script = ExtResource("hud")
 
-[node name="Mesh" type="MeshInstance3D" parent="Floor"]
-mesh = SubResource("Floor_mesh")
-
-[node name="BlockA" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 10, -30)
-
-[node name="Shape" type="CollisionShape3D" parent="BlockA"]
-shape = SubResource("BlockA_shape")
-
-[node name="Mesh" type="MeshInstance3D" parent="BlockA"]
-mesh = SubResource("BlockA_mesh")
-
-[node name="BlockB" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 4, -35)
-
-[node name="Shape" type="CollisionShape3D" parent="BlockB"]
-shape = SubResource("BlockB_shape")
-
-[node name="Mesh" type="MeshInstance3D" parent="BlockB"]
-mesh = SubResource("BlockB_mesh")
-
-[node name="BlockC" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -15)
-
-[node name="Shape" type="CollisionShape3D" parent="BlockC"]
-shape = SubResource("BlockC_shape")
-
-[node name="Mesh" type="MeshInstance3D" parent="BlockC"]
-mesh = SubResource("BlockC_mesh")
-
-[node name="BlockD" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 20, -60)
-
-[node name="Shape" type="CollisionShape3D" parent="BlockD"]
-shape = SubResource("BlockD_shape")
-
-[node name="Mesh" type="MeshInstance3D" parent="BlockD"]
-mesh = SubResource("BlockD_mesh")
-
-[node name="Player" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 5)
-motion_mode = 1
-script = ExtResource("2")
-
-[node name="Shape" type="CollisionShape3D" parent="Player"]
-shape = SubResource("player")
-
-[node name="Camera" type="Camera3D" parent="Player"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
-fov = 90.0
+[node name="PauseMenu" type="CanvasLayer" parent="."]
+script = ExtResource("menu")

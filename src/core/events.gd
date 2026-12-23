@@ -14,3 +14,9 @@ signal time_scale_changed(scale: float)
 
 ## A tuning value was edited while the game runs. See `Tuning` for the path format.
 signal tuning_changed(path: String, value: float)
+
+## The player changed an option. See `Settings` for the names.
+signal setting_changed(key: String)
+
+## The player changed a key or button binding.
+signal controls_changed

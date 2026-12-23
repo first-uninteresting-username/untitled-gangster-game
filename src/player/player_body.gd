@@ -46,6 +46,7 @@ const CHEST_SHARE: float = 0.65
 const MARGIN: float = 0.001
 const MAX_BOUNCES: int = 5
 const LEDGE_DEPTH: float = 0.35
+const SNAP_RETRY_HEIGHT: float = 0.05
 
 ## Below this speed there is no direction to preserve.
 const TURN_MIN_SPEED: float = 2.0
@@ -335,7 +336,11 @@ static func _to_json(value: Variant) -> Variant:
 
 func _tick_timers(real_delta: float, delta: float) -> void:
 	_jump_buffer = maxf(_jump_buffer - real_delta, 0.0)
-	_hook_buffer = maxf(_hook_buffer - real_delta, 0.0)
+	if hook.refire > 0.0:
+		# A press during the delay waits for it instead of getting lost.
+		hook.refire = maxf(hook.refire - real_delta, 0.0)
+	else:
+		_hook_buffer = maxf(_hook_buffer - real_delta, 0.0)
 	_interact_buffer = maxf(_interact_buffer - real_delta, 0.0)
 	if _input.is_just_pressed(Controls.GameButton.JUMP):
 		_jump_buffer = values.jump_buffer_s
@@ -346,7 +351,6 @@ func _tick_timers(real_delta: float, delta: float) -> void:
 	_coyote = maxf(_coyote - delta, 0.0)
 	_since_boost += delta
 	_wall_age += delta
-	hook.refire = maxf(hook.refire - delta, 0.0)
 	dash_charge = minf(dash_charge + delta / values.dash_recharge_s, values.dash_charges)
 	for rid: RID in _passing.keys():
 		_passing[rid] -= delta
@@ -393,7 +397,9 @@ func _try_jump() -> void:
 		return
 	if grounded or _coyote > 0.0:
 		if state == State.DASH:
-			velocity = _dash_direction * _dash_speed
+			velocity = _dash_exit()
+			if grounded:
+				velocity = _flat(_dash_direction).normalized() * _dash_speed
 		_leave_ground()
 		_finish_jump(maxf(velocity.y, 0.0) + values.jump_speed())
 		_can_cut_jump = true
@@ -448,17 +454,41 @@ func _find_wall() -> bool:
 func _start_dash() -> void:
 	_release_hook()
 	dash_charge -= 1.0
-	var wish: Vector3 = _wish()
-	_dash_direction = wish.normalized() if wish.length() > 0.1 else _facing()
+	_dash_direction = _aimed_dash()
 	var speed: float = velocity.length() if grounded else horizontal_speed()
-	_dash_speed = maxf(speed, values.dash_speed)
+	var room: float = maxf(1.0 - speed / values.dash_soft_cap, 0.0)
+	_dash_speed = maxf(speed + values.dash_boost * room, values.dash_speed)
 	_dash_floor = maxf(speed, values.run_speed)
 	# A dash stops a fall but only pauses a rise.
 	_dash_rise = 0.0 if grounded else maxf(velocity.y, 0.0)
 	_dash_left = values.dash_duration_s
 	_can_cut_jump = false
+	if grounded and _dash_direction.y > 0.0:
+		_leave_ground()
 	state = State.DASH
 	dashed.emit()
+
+
+## The dash goes where the camera points, or where the stick points relative to the camera. On the
+## ground it stays there unless the player clearly looks up.
+func _aimed_dash() -> Vector3:
+	var move: Vector3 = Vector3(_input.move.x, 0.0, -_input.move.y)
+	if move.length() < 0.1:
+		move = Vector3.FORWARD
+	var direction: Vector3 = (view_basis() * move).normalized()
+	if grounded and direction.y < sin(deg_to_rad(values.dash_lift_deg)):
+		return move.rotated(Vector3.UP, yaw).normalized()
+	return direction
+
+
+## The velocity a dash in the air leaves behind. Only part of a climb is kept, so dashes do not
+## replace the hook as the way up.
+func _dash_exit() -> Vector3:
+	var exit: Vector3 = _dash_direction * _dash_speed
+	if exit.y > 0.0:
+		exit.y *= values.dash_rise_keep
+	exit.y = maxf(exit.y, _dash_rise) if _dash_direction.y > -0.1 else exit.y
+	return exit
 
 
 func _end_dash() -> void:
@@ -468,7 +498,7 @@ func _end_dash() -> void:
 			_start_slide_or_crouch()
 	else:
 		state = State.AIR
-		velocity.y = _dash_rise
+		velocity.y = _dash_exit().y
 
 
 func _press_crouch() -> void:
@@ -626,7 +656,7 @@ func _advance(delta: float) -> void:
 		State.HOOK:
 			before = _swing(before, delta)
 		State.DASH:
-			before = _along(floor_normal, _dash_direction) * _dash_speed
+			before = _along(floor_normal, _flat(_dash_direction)) * _dash_speed
 			if not grounded:
 				before = _dash_direction * _dash_speed
 			velocity = before
@@ -710,12 +740,17 @@ func _swing(before: Vector3, delta: float) -> Vector3:
 		var angle: float = tangent.length() * delta / maxf(distance, 1.0)
 		if angle > 0.0:
 			velocity = velocity.rotated(tangent.cross(toward).normalized(), angle)
+	# The pull fades toward its top speed, so there is no moment where it stops.
 	var speed: float = velocity.length()
-	var missing: float = values.hook_reel_speed * near - velocity.dot(toward)
+	var limit: float = maxf(values.hook_reel_speed * near, 0.1)
+	var missing: float = limit - velocity.dot(toward)
 	if missing > 0.0:
-		velocity += toward * minf(values.hook_pull * delta, missing)
-		# Above the soft cap the pull only steers.
-		velocity = velocity.limit_length(maxf(speed, values.hook_soft_cap))
+		var pull: float = values.hook_pull * minf(missing / limit, 1.0) * delta
+		velocity += toward * minf(pull, missing)
+		var gained: float = velocity.length() - speed
+		if gained > 0.0:
+			var room: float = maxf(1.0 - speed / values.hook_soft_cap, 0.0)
+			velocity = velocity.limit_length(speed + gained * room)
 	if hook.attached == GrappleHook.Kind.VEHICLE and near < 1.0:
 		# Settle next to the vehicle instead of circling it.
 		velocity = velocity.limit_length(values.hook_reel_speed * near)
@@ -915,6 +950,9 @@ func _land(normal: Vector3) -> void:
 	_can_cut_jump = false
 	landed.emit(impact)
 	if state == State.DASH:
+		# Straight into the floor there is nowhere left to go.
+		if _flat(_dash_direction).length() < 0.3:
+			_dash_left = 0.0
 		return
 	var is_slam: bool = state == State.SLAM
 	state = State.GROUND
@@ -926,14 +964,16 @@ func _land(normal: Vector3) -> void:
 
 ## Stays on the floor over crests and small steps, unless the player is fast enough to take off.
 func _follow_floor() -> void:
-	var hit: PhysicsTestMotionResult3D = _sweep(
-		global_position,
-		Vector3.DOWN * values.snap_distance,
-	)
+	var from: Vector3 = global_position
+	var hit: PhysicsTestMotionResult3D = _sweep(from, Vector3.DOWN * values.snap_distance)
+	if hit == null:
+		# A sweep that starts in contact with a slope can miss it. Look again from just above.
+		from += Vector3.UP * SNAP_RETRY_HEIGHT
+		hit = _sweep(from, Vector3.DOWN * (values.snap_distance + SNAP_RETRY_HEIGHT))
 	if hit != null:
 		var normal: Vector3 = hit.get_collision_normal()
 		if _is_floor(normal) and velocity.dot(normal) <= values.ground_release_speed:
-			global_position += hit.get_travel()
+			global_position = from + hit.get_travel()
 			if not normal.is_equal_approx(floor_normal):
 				velocity = _redirect(velocity, normal)
 				floor_normal = normal

@@ -31,6 +31,10 @@ var wall_jump_reach: float
 var wall_jump_bounce: float
 var dash_charges: float
 var dash_speed: float
+var dash_boost: float
+var dash_soft_cap: float
+var dash_lift_deg: float
+var dash_rise_keep: float
 var dash_duration_s: float
 var dash_recharge_s: float
 var dash_decay: float

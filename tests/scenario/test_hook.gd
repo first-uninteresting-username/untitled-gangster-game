@@ -35,7 +35,7 @@ func test_hook_pulls_the_player_and_release_keeps_momentum() -> void:
 
 func test_swinging_between_buildings_never_touches_the_ground() -> void:
 	# Two rows of towers with a street between them.
-	for i: int in 8:
+	for i: int in 14:
 		for side: float in [-18.0, 18.0]:
 			box(Vector3(side, 30.0, -20.0 - i * 40.0), Vector3(16.0, 60.0, 30.0))
 	await settle()
@@ -54,7 +54,7 @@ func test_swinging_between_buildings_never_touches_the_ground() -> void:
 				hook_since[0] = t
 				side[0] = -side[0]
 			if phase < 0.35:
-				look_at_point(frame, Vector3(side[0] * 10.0, minf(at.y + 25.0, 55.0), at.z - 35.0))
+				look_at_point(frame, Vector3(side[0] * 10.0, 55.0, at.z - 35.0))
 			hold(frame, BUTTONS.HOOK, phase >= 0.35),
 	)
 	gut.p("swing: %.0f m in 7 s, lowest %.0f m" % [-run.end.z, lowest[0]])
@@ -207,3 +207,27 @@ func test_hook_to_a_vehicle_then_take_it_over() -> void:
 
 func _look_forward(_t: float, frame: InputFrame) -> void:
 	look_at_point(frame, player.eye() + Vector3.FORWARD * 10.0)
+
+
+func test_hook_works_in_slow_motion_even_right_after_a_release() -> void:
+	box(Vector3(0.0, 30.0, -60.0), Vector3(20.0, 60.0, 10.0))
+	await settle()
+	var attached: Array[float] = []
+	var now: Array[float] = [0.0]
+	player.hook_attached.connect(
+		func(_kind: GrappleHook.Kind) -> void:
+			attached.append(now[0]),
+	)
+	play(
+		Vector3.ZERO,
+		1.0,
+		func(t: float, frame: InputFrame) -> void:
+			now[0] = t
+			look_at_point(frame, Vector3(0.0, 30.0, -55.0))
+			hold(frame, BUTTONS.SLOW_MOTION, t < 0.05)
+			# Released at 0.4 s and pressed again at once.
+			hold(frame, BUTTONS.HOOK, (t >= 0.2 and t < 0.4) or t >= 0.45),
+	)
+	assert_eq(attached.size(), 2)
+	assert_almost_eq(attached[0], 0.2, 0.02)
+	assert_almost_eq(attached[-1], 0.65, 0.03, "after 0.25 real seconds")

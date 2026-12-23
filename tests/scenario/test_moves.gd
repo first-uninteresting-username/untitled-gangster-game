@@ -213,7 +213,8 @@ func test_slide_steering_bends_it() -> void:
 func test_slide_hop_chain_beats_running_up_to_a_soft_ceiling() -> void:
 	await settle()
 	var run: Run = play_all(Vector3.ZERO, 12.0, _slide_hop)
-	assert_between(run.top_speed, 22.0, 29.0)
+	gut.p("slide-hop top speed %.1f m/s" % run.top_speed)
+	assert_between(run.top_speed, 28.0, 40.0)
 
 
 func test_mashing_crouch_is_weaker_than_slide_hopping() -> void:
@@ -236,12 +237,14 @@ func test_downhill_slide_passes_the_ceiling_and_uphill_slows() -> void:
 	await settle()
 	var down: Run = play_all(
 		Vector3(0.0, 150.1, 0.0),
-		5.0,
+		4.0,
 		func(t: float, frame: InputFrame) -> void:
 			_forward(t, frame)
 			hold(frame, BUTTONS.CROUCH, t >= 0.3),
 	)
 	assert_gt(down.horizontal_speed(), 32.0)
+	assert_eq(down.states[-1], PlayerBody.State.SLIDE)
+	assert_eq(down.states.count(PlayerBody.State.SLIDE), 1, "one slide, without losing the floor")
 	var up: Run = play_all(
 		Vector3(0.0, 150.1, 0.0),
 		0.5,
@@ -249,7 +252,7 @@ func test_downhill_slide_passes_the_ceiling_and_uphill_slows() -> void:
 			hold(frame, BUTTONS.CROUCH),
 		Vector3(0.0, 6.8, 18.8),
 	)
-	assert_lt(up.velocity.length(), 17.5)
+	assert_lt(up.velocity.length(), 19.5, "slower than the 20 m/s it started with")
 
 
 func test_slam_speed_and_minimum_height() -> void:
@@ -397,3 +400,47 @@ func _slide_hop(t: float, frame: InputFrame) -> void:
 	frame.move = Vector2(0.0, 1.0)
 	hold(frame, BUTTONS.CROUCH, t >= 0.3)
 	hold(frame, BUTTONS.JUMP, t >= 0.5 and (player.velocity.y > 0.0 or player.grounded))
+
+
+func test_dash_follows_the_camera() -> void:
+	await settle()
+	for pitch: float in [0.9, -0.9]:
+		var run: Run = play_all(
+			Vector3(0.0, 100.0, 0.0),
+			0.15,
+			func(_t: float, frame: InputFrame) -> void:
+				frame.look.y = pitch - player.pitch
+				hold(frame, BUTTONS.DASH),
+		)
+		var path: Vector3 = run.end - Vector3(0.0, 100.0, 0.0)
+		assert_almost_eq(
+			path.normalized(),
+			Vector3(0.0, sin(pitch), -cos(pitch)),
+			Vector3.ONE * 0.01,
+		)
+
+
+func test_ground_dash_ignores_small_tilts_and_climbs_when_looking_up() -> void:
+	await settle()
+	for case: Array in [[-0.5, false], [0.1, false], [0.8, true]]:
+		var run: Run = play(
+			Vector3.ZERO,
+			0.15,
+			func(_t: float, frame: InputFrame) -> void:
+				frame.look.y = case[0] - player.pitch
+				hold(frame, BUTTONS.DASH),
+		)
+		assert_eq(run.highest > 1.0, case[1], "pitch %.1f" % case[0])
+
+
+func test_dash_still_adds_speed_when_already_fast() -> void:
+	await settle()
+	var run: Run = play(
+		Vector3(0.0, 100.0, 0.0),
+		0.1,
+		func(_t: float, frame: InputFrame) -> void:
+			hold(frame, BUTTONS.DASH),
+		120,
+		Vector3(0.0, 0.0, -35.0),
+	)
+	assert_gt(run.horizontal_speed(), 40.0)

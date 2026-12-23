@@ -2,6 +2,14 @@
 
 Changes to design defaults in `SPEC.md`, and technical choices it leaves open. Newest first.
 
+## 2026-12-23: movement after the owner's first playtest
+
+- **The dash follows the camera, up and down** (owner's request; section 3 said horizontal only). From the ground it
+  lifts off only above 12 degrees. It keeps 40% of its climb speed, so it does not replace the hook.
+- **No move stops at 30 m/s** (owner: the cap "feels forced"). The rope's pull fades toward 50 m/s, a dash always adds
+  speed, and slide boosts fade out at 40 m/s instead of 28.
+- **The hook's refire delay uses real time,** and a press during it waits. In slow motion, presses used to get lost.
+
 ## 2026-12-23: movement (M1)
 
 Tests check these rules. Whether they are fun is the owner's call; every number is live-tunable with F2.
@@ -10,14 +18,14 @@ Tests check these rules. Whether they are fun is the owner's call; every number 
 - **The simulation is one function,** `PlayerBody.simulate(input, real_delta)`. Tests run it in a loop at 60, 120 and
   240 Hz. It splits a tick where a dash, slide phase or mantle ends, so timing does not depend on the tick rate.
 - **A plain dash fades** toward the speed before it, or running speed. A jump, slide or hook during the fade keeps the
-  speed. A dash cancels a fall, but continues a rise afterward.
+  speed. A level dash cancels a fall, but continues a rise afterward.
 - **Slide boosts recharge over 0.7 s,** about one full jump. This is what makes mashing crouch weak.
 - **Slam needs a crouch press at least 3 m up.** Below that, held crouch means "slide on landing".
-- **The rope turns the player instead of taking speed.** It always shortens a little. Above 42 m/s it only steers, so
+- **The rope turns the player instead of taking speed.** It always shortens a little. Its pull fades with speed, so
   chained swings cannot gain speed without limit.
 - **Aim assist for the hook skips floors.** Otherwise, looking at the horizon targets the street.
 - **A fast player knocks light objects away** instead of stopping dead. The tag `hook.yank` marks them.
-- **Coyote time and the hook's delays use game time;** jump, hook and interact buffers use real time.
+- **Coyote time and the blocked-rope delay use game time;** jump, hook and interact buffers use real time.
 - **Camera effects roll and move the view but never turn it,** so the crosshair is always the true aim.
 - **`TestCraft` stands in for vehicles,** which arrive in M3. It exists to test hooking, hijacking and leaving.
 - **Recordings are format 2** and hold the full movement state. They do not hold the rope, vehicles or props.

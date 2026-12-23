@@ -1,0 +1,35 @@
+{
+  "id": "base:player_combat",
+  "type": "tuning",
+  "tags": [
+    "tuning.player"
+  ],
+  "values": {
+    "max_health": 100,
+    "regen_delay_s": 4,
+    "regen_per_s": 12,
+    "heal_amount": 50,
+    "heal_cooldown_s": 12,
+    "heal_radius": 5,
+    "heal_push": 8,
+    "respawn_s": 2.2,
+    "fire_buffer_s": 0.12,
+    "switch_s": 0.12,
+    "holstered_reload": 0.5,
+    "reload_window_start": 0.5,
+    "reload_window_end": 0.7,
+    "melee_damage": 35,
+    "melee_range": 3.2,
+    "melee_angle_deg": 55,
+    "melee_interval_s": 0.45,
+    "melee_push": 15,
+    "deflect_window_s": 0.18,
+    "deflect_damage": 5,
+    "deflect_speed": 1.6,
+    "slam_damage": 70,
+    "slam_full_fall": 12,
+    "knock_damage": 1.2,
+    "impact_min_speed": 10,
+    "impact_damage": 5
+  }
+}

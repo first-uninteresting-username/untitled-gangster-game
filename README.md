@@ -3,8 +3,8 @@
 A single-player, open-world FPS/TPS in a dense low-poly city, with fast movement, a grappling hook and escalating
 chaos. The name is a placeholder.
 
-**Status:** a gray-box playground for the movement: running, dashing, sliding, slamming, wall jumps, the hook and slow
-motion. There is no combat yet. The full design is in [SPEC.md](SPEC.md).
+**Status:** a gray-box playground with the movement (dash, slide, slam, wall jump, hook, slow motion) and a first fight:
+two weapons, melee, cops, death, and souls to win back. The full design is in [SPEC.md](SPEC.md).
 
 ## Development
 
@@ -30,6 +30,11 @@ Run `just` to list every command.
 | Slide; slam in the air | Ctrl | RB |
 | Hook | E (hold) | LB (hold) |
 | Slow motion | Q | L3 |
+| Fire, trick shot | LMB, RMB | RT, LT |
+| Melee; deflects bullets | V | R3 |
+| Heal | F | D-pad up |
+| Reload; press again in the bright window | R | X |
+| Pistol, shotgun; next | 1, 3; wheel | Y |
 | Enter or leave a craft | G | X (hold) |
 | First or third person | C | D-pad down |
 | Pause, options, key bindings | Esc | Menu |

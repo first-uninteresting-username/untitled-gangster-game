@@ -1,0 +1,39 @@
+{
+  "id": "base:beat_cop",
+  "type": "npc",
+  "tags": [
+    "npc.law.police",
+    "hook.yank"
+  ],
+  "asset": "base:placeholder/cop",
+  "size": [
+    0.8,
+    1.8,
+    0.8
+  ],
+  "head_height": 1.42,
+  "mass_kg": 80,
+  "stats": {
+    "health": 60,
+    "souls": 50,
+    "move_speed": 5.5,
+    "patrol_speed": 1.6,
+    "get_up_s": 0.7,
+    "sight_range": 75,
+    "fire_range": 45,
+    "keep_min": 7,
+    "keep_max": 18,
+    "aim_s": 0.55,
+    "burst": 3,
+    "shot_interval_s": 0.16,
+    "cooldown_min_s": 0.9,
+    "cooldown_max_s": 1.9,
+    "shot_damage": 10,
+    "shot_speed": 46,
+    "spread_deg": 1.2,
+    "speed_spread_deg": 0.2,
+    "lead_min": 0.6,
+    "lead_max": 1.15,
+    "miss_offset": 2.2
+  }
+}

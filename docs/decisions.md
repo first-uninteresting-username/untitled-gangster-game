@@ -2,6 +2,32 @@
 
 Changes to design defaults in `SPEC.md`, and technical choices it leaves open. Newest first.
 
+## 2026-12-23: the smallest fight (M2)
+
+Tests check these rules. The numbers are first guesses, live-tunable with F2.
+
+- **The alert stands in for heat until M3.** Hurting a person alerts the law for 20 s. Killing cops brings more, up to
+  14. `heat 0` keeps the law away, and any higher level keeps it alert.
+- **Cops fire visible bullets at 46 m/s,** not instant hits, so moving, dashing and deflecting work. In tests, four cops
+  took 180-230 HP in 6 s from a standing player, 30-110 at running speed and 0-30 at 25 m/s.
+- **People are rigid bodies with locked rotation.** The hook, slams, blasts and fast players throw them with the rules
+  that already moved props. Hitting something at over 10 m/s hurts them, and whoever threw them gets the credit.
+- **Shots leave from the eye,** in both views, to the point under the crosshair. Only the tracer starts at the muzzle.
+  In third person, a red cross shows where something blocks the way.
+- **Recoil moves the weapon and shakes the view but never turns the aim,** like all other camera effects.
+- **Each reload allows one timed press.** A miss costs no time, but unlimited tries would make mashing the best play.
+- **An empty weapon reloads by itself,** and so does a holstered one, at half speed.
+- **Weapon slots follow the class order in section 6,** so the pistol is 1 and the shotgun is 3. Both are carried from
+  the start, because there is no shop yet. The weapon wheel waits until there are more than two.
+- **Alternative fires:** a charged pistol shot that goes through people, and a shotgun blast that throws the player.
+- **Moves extend a combo but never start one,** otherwise plain running would score.
+- **Safehouses only save for now.** Loadouts, vehicles and fast travel need things that do not exist yet.
+- **Quitting saves too,** besides the moments in section 13. Otherwise, souls earned since the last checkpoint are lost.
+- **Dying always replaces the old soul drop,** even if there are no souls to drop.
+- **Health belongs to a `Health` child node,** and every hit is a `Damage` applied to it, usually through `Damage.deal`.
+- **Navigation is baked at startup** from the playground's colliders. M3 needs its own solution for streamed chunks.
+- **Recordings do not hold weapons, health or cops,** so a replay of a fight can drift.
+
 ## 2026-12-23: M1 gate passed
 
 The owner played the playground and called the movement fun. M2 may start.

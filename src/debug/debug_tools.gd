@@ -127,7 +127,7 @@ func _build_ui() -> void:
 	_console.anchor_right = 0.6
 	_console.anchor_bottom = 0.7
 	# Below the state overlay.
-	_console.offset_top = 220.0
+	_console.offset_top = 270.0
 	var column: VBoxContainer = VBoxContainer.new()
 	_console.add_child(column)
 	_log = RichTextLabel.new()
@@ -217,6 +217,23 @@ func _overlay_text() -> String:
 				target.to_lower(),
 			],
 		)
+		var combat: PlayerCombat = player.combat
+		lines.append(
+			"health %.0f  %s %d  reload %.2f  bullets %d"
+			% [
+				combat.health.current,
+				combat.weapon.id,
+				combat.weapon.rounds,
+				combat.reload_progress(),
+				_bullet_count(),
+			],
+		)
+	var law: Law = get_tree().get_first_node_in_group(Law.GROUP) as Law
+	if law != null:
+		lines.append(
+			"law alert %s  cops %d/%d  kills %d"
+			% [law.is_alert, law.cops().size(), law.wanted_cops(), law.kills],
+		)
 	var device: String = "controller" if PlayerInput.is_gamepad else "keyboard and mouse"
 	lines.append("input %s  buttons %s" % [device, _held_buttons()])
 	var heat: String = "off" if Cheats.forced_heat < 0 else str(Cheats.forced_heat)
@@ -226,6 +243,11 @@ func _overlay_text() -> String:
 	if PlayerInput.is_replaying():
 		lines.append("REPLAY")
 	return "\n".join(lines)
+
+
+func _bullet_count() -> int:
+	var shots: Projectiles = Projectiles.of(get_tree())
+	return 0 if shots == null else shots.active_count()
 
 
 func _held_buttons() -> String:

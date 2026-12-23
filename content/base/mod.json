@@ -7,11 +7,20 @@
   "files": [
     "assets/placeholder_box.json",
     "assets/placeholder_capsule.json",
+    "assets/placeholder_cop.json",
     "assets/placeholder_cylinder.json",
+    "assets/placeholder_pistol.json",
+    "assets/placeholder_shotgun.json",
+    "npcs/beat_cop.json",
     "props/barrel.json",
     "props/crate.json",
     "props/dummy.json",
     "props/heavy_crate.json",
-    "tuning/player_movement.json"
+    "tuning/combo.json",
+    "tuning/law.json",
+    "tuning/player_combat.json",
+    "tuning/player_movement.json",
+    "weapons/pistol.json",
+    "weapons/pump_shotgun.json"
   ]
 }

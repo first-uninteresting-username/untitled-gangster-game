@@ -2,8 +2,8 @@ class_name TuningValues
 extends Node
 ## Autoload `Tuning`: gameplay numbers that can change while the game runs.
 ##
-## Values come from content entries of type "tuning". A path is the entry ID, a dot and the value
-## name: "base:player_movement.run_speed".
+## Values come from content entries of type "tuning", and from the "stats" of weapons and NPCs. A
+## path is the entry ID, a dot and the value name: "base:player_movement.run_speed".
 
 const EXPORT_DIR: String = "user://tuning"
 
@@ -19,9 +19,10 @@ func _ready() -> void:
 func reload() -> void:
 	var old: Dictionary[String, float] = _values.duplicate()
 	_values.clear()
-	for entry: Dictionary in Content.of_type("tuning"):
-		for key: String in entry["values"]:
-			_values["%s.%s" % [entry["id"], key]] = entry["values"][key]
+	for entry: Dictionary in _entries():
+		var numbers: Dictionary = _numbers(entry)
+		for key: String in numbers:
+			_values["%s.%s" % [entry["id"], key]] = numbers[key]
 	_defaults = _values.duplicate()
 	# Announce the first load too: the main scene is created before this node is ready.
 	for path: String in _values:
@@ -54,16 +55,30 @@ func set_value(path: String, value: float) -> bool:
 	return true
 
 
-## Writes every tuning entry with its live values. Each file can replace its original in
-## `content/base/tuning/`. Returns the absolute paths, or an empty array on failure.
+## Writes every entry that has live values. Each file can replace its original in
+## `content/base/`. Returns the absolute paths, or an empty array on failure.
 func export_json(dir: String = EXPORT_DIR) -> Array[String]:
 	var written: Array[String] = []
-	for entry: Dictionary in Content.of_type("tuning"):
+	for entry: Dictionary in _entries():
 		var id: String = entry["id"]
-		for key: String in entry["values"]:
-			entry["values"][key] = _values["%s.%s" % [id, key]]
+		var numbers: Dictionary = _numbers(entry)
+		for key: String in numbers:
+			numbers[key] = _values["%s.%s" % [id, key]]
 		var path: String = dir.path_join(id.replace(":", "/") + ".json")
 		if JsonFile.write(path, entry) != OK:
 			return []
 		written.append(ProjectSettings.globalize_path(path))
 	return written
+
+
+static func _entries() -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for type: String in ContentRegistry.TYPES:
+		for entry: Dictionary in Content.of_type(type):
+			if not _numbers(entry).is_empty():
+				found.append(entry)
+	return found
+
+
+static func _numbers(entry: Dictionary) -> Dictionary:
+	return entry.get("values", entry.get("stats", { }))

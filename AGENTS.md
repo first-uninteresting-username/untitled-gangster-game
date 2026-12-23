@@ -20,22 +20,30 @@ Everything runs through `just` inside the Nix dev shell. If `just` is not on `PA
 - New files must be `git add`ed before Nix can see them, if `flake.nix` refers to them.
 - Do not run two `just` commands that start Godot in the same checkout at once: they share `.godot/`. Use a
   `git worktree` for parallel work.
-- `just test` uses isolated data in `.cache/godot/`, not the owner's saves.
+- `just test` uses isolated data in `.cache/godot/`, not the owner's saves. Starting `godot` directly does touch them.
 
 ## Layout
 
 The target layout is in `SPEC.md` section 13. Create a directory when its first real file lands.
 
 - `src/core/`: shared systems. Autoloads: `Events` (cross-system signals), `Clock` (the only owner of time scale),
-  `Content` (entries by ID and tag), `Tuning` (live-editable numbers), `Settings` (options and bindings), `Audio`.
+  `Content` (entries by ID and tag), `Tuning` (live-editable numbers, also weapon and NPC `stats`),
+  `Settings` (options and bindings), `Save` (the save slot), `Audio`.
 - `src/player/`: `PlayerInput` (autoload) samples, records and replays input. `PlayerBody` is the movement simulation;
   camera, visuals and sound only read it. Add a movement number to both `player_movement.json` and `MovementValues`.
+- `src/player/player_combat.gd`: health, healing, weapons and melee of the player. `WeaponView` only draws.
+- `src/combat/`: hurt things only with a `Damage`, normally through `Damage.deal`. `Health`, `Weapon`, `Projectiles`,
+  `Combo`; effects and audio only listen to `Events`.
+- `src/ai/`: `Npc` is the body of a person, `Cop` decides, `Law` spawns them and limits precise shooters.
+- `src/core/session.gd`: souls, death, checkpoints. To change the save format, edit
+  `content/schemas/save.json`, raise `VERSION` in `Save` and extend `migrate`.
 - `src/ui/`: HUD, pause menu, signs. `src/world/playground.gd` builds the M1 test level.
 - `src/debug/`: the `Debug` autoload. Add a console command with `Debug.commands.register`.
 - `content/`: `base/` is the base game's pack, `schemas/` has one schema per content type. List every new file in
   `base/mod.json`.
 - `tests/unit/`: GUT tests named `test_*.gd`, extending `GutTest`.
-- `tests/scenario/`: movement tests extending `MovementScenario`. Use `play_all` to compare tick rates.
+- `tests/scenario/`: movement tests extending `MovementScenario`; use `play_all` to compare tick rates. Fights extend
+  `CombatScenario`, and tests of the whole game extend `GameScenario`. Those run in real time.
 - `addons/gut/`: vendored GUT 9.7.1. Do not edit it; replace the whole directory to upgrade.
 - `docs/decisions.md`: record any change to a design default here, with the reason.
 - `docs/art-requests.md`: request art here if you are not Claude Opus 5.6.

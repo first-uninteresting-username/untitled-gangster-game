@@ -60,6 +60,7 @@ var refire: float = 0.0
 
 var _collider: Node3D = null
 var _local_point: Vector3 = Vector3.ZERO
+var _last_anchor: Vector3 = Vector3.ZERO
 var _blocked_time: float = 0.0
 var _yank_time: float = 0.0
 var _values: MovementValues
@@ -72,6 +73,11 @@ func _init(values: MovementValues) -> void:
 ## Whether the rope is pulling the player.
 func is_pulling() -> bool:
 	return attached == Kind.PULL or attached == Kind.VEHICLE
+
+
+## The light object on the rope, or null.
+func yanked() -> Node3D:
+	return _collider if attached == Kind.YANK and is_instance_valid(_collider) else null
 
 
 func attach() -> void:
@@ -90,12 +96,16 @@ func release() -> void:
 	refire = _values.hook_refire_s
 
 
-## The rope's far end.
+## The rope's far end. If its object is gone, this is where it was last.
 func anchor() -> Vector3:
-	return _collider.global_transform * _local_point
+	if _has_collider():
+		_last_anchor = _collider.global_transform * _local_point
+	return _last_anchor
 
 
 func anchor_velocity() -> Vector3:
+	if not _has_collider():
+		return Vector3.ZERO
 	if _collider is Vehicle:
 		return (_collider as Vehicle).velocity
 	if _collider is RigidBody3D:
@@ -105,7 +115,7 @@ func anchor_velocity() -> Vector3:
 
 ## Advances the rope. Returns false if it broke or finished.
 func tick(player: PlayerBody, delta: float) -> bool:
-	if not is_instance_valid(_collider) or not _collider.is_inside_tree():
+	if not _has_collider():
 		return false
 	var hit: Dictionary = _ray(player, player.chest(), anchor())
 	var is_blocked: bool = not hit.is_empty()
@@ -228,6 +238,10 @@ func _yank(player: PlayerBody, delta: float) -> bool:
 		return false
 	body.linear_velocity = player.velocity + to.normalized() * _values.hook_yank_speed
 	return true
+
+
+func _has_collider() -> bool:
+	return is_instance_valid(_collider) and _collider.is_inside_tree()
 
 
 static func _kind_of(collider: Node3D) -> Kind:

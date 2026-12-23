@@ -1,17 +1,13 @@
 class_name Hud
-extends CanvasLayer
-## The M1 heads-up display: crosshair with hook state, dash charges, slow-motion meter, speed and
-## the vehicle prompt. It reads the player and changes nothing.
+extends HudLayer
+## The movement part of the heads-up display: crosshair with hook state, dash charges,
+## slow-motion meter, speed and the vehicle prompt. It reads the player and changes nothing.
 
-const INK: Color = Color(0.96, 0.95, 0.9)
-const DIM: Color = Color(0.96, 0.95, 0.9, 0.28)
-const SHADE: Color = Color(0.05, 0.06, 0.09, 0.55)
 const PULL_COLOR: Color = Color(1.0, 0.78, 0.25)
 const YANK_COLOR: Color = Color(0.35, 0.9, 1.0)
 const BLOCKED_COLOR: Color = Color(1.0, 0.35, 0.3)
 const TINT: Color = Color(0.25, 0.45, 0.85, 0.12)
 
-const MARGIN: float = 32.0
 const PIP: Vector2 = Vector2(34.0, 8.0)
 const METER: Vector2 = Vector2(180.0, 8.0)
 const PIP_GAP: float = 6.0
@@ -21,20 +17,11 @@ const FLASH_S: float = 0.25
 
 var _flash: float = 0.0
 var _was_slow: bool = false
-var _canvas: Control = Control.new()
-
-
-func _ready() -> void:
-	layer = 10
-	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_canvas.draw.connect(_draw_all)
-	add_child(_canvas)
 
 
 func _process(delta: float) -> void:
+	super(delta)
 	_flash = maxf(_flash - delta / Engine.time_scale / FLASH_S, 0.0)
-	_canvas.queue_redraw()
 
 
 func _draw_all() -> void:
@@ -149,19 +136,8 @@ func _draw_meters(player: PlayerBody) -> void:
 	_draw_text(Vector2(_canvas.size.x - MARGIN - 40.0, _canvas.size.y - MARGIN), "m/s", 16)
 
 
-func _draw_bar(rect: Rect2, fill: float, color: Color) -> void:
-	_canvas.draw_rect(rect.grow(2.0), SHADE)
-	_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x * fill, rect.size.y)), color)
-
-
 func _draw_prompt(button: Controls.GameButton, what: String) -> void:
 	var text: String = "[%s] %s" % [Controls.prompt(button, PlayerInput.is_gamepad), what]
 	var font: Font = _canvas.get_theme_default_font()
 	var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	_draw_text(Vector2((_canvas.size.x - width) / 2.0, _canvas.size.y * 0.66), text, 22)
-
-
-func _draw_text(at: Vector2, text: String, size: int) -> void:
-	var font: Font = _canvas.get_theme_default_font()
-	_canvas.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 6, SHADE)
-	_canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, INK)

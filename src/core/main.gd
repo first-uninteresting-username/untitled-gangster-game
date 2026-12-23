@@ -1,16 +1,21 @@
 extends Node3D
-## Entry point: the M1 playground, the player and the interface.
+## Entry point: the playground, the player, the law and the interface.
 
 var _playground: Playground
-var _start: Transform3D
+var _session: Session
 
 @onready var _player: PlayerBody = $Player
 
 
 func _ready() -> void:
-	_start = _player.global_transform
 	_playground = Playground.new()
 	add_child(_playground)
+	add_child(Projectiles.new())
+	add_child(CombatEffects.new())
+	add_child(CombatAudio.new())
+	add_child(Law.create(Playground.PATROL_POSTS, Playground.spawn_points()))
+	_session = Session.new()
+	add_child(_session)
 	($PauseMenu as PauseMenu).restart_requested.connect(restart)
 	Debug.register_command("restart", "restart: rebuild the playground", _cmd_restart)
 	# The smoke tests look for this line.
@@ -29,8 +34,7 @@ func restart() -> void:
 	_playground.queue_free()
 	_playground = Playground.new()
 	add_child(_playground)
-	_player.teleport(_start.origin)
-	_player.refill()
+	_session.restart()
 
 
 func _cmd_restart(_args: PackedStringArray) -> String:

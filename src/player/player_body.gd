@@ -19,6 +19,8 @@ signal slammed(at: Vector3, fall: float)
 signal landed(impact: float)
 signal hook_attached(kind: GrappleHook.Kind)
 signal hook_released
+## The player ran a light object over at [param speed].
+signal knocked(body: RigidBody3D, speed: float)
 
 ## The body moved up a small step at once. The camera smooths it.
 signal stepped(height: float)
@@ -121,6 +123,9 @@ var values: MovementValues = MovementValues.new()
 var slow_motion: SlowMotion = SlowMotion.new(values)
 var hook: GrappleHook = GrappleHook.new(values)
 
+## While dead. The body still falls and slides, but ignores the buttons.
+var is_down: bool = false
+
 ## Null on foot.
 var vehicle: Vehicle = null
 
@@ -173,6 +178,7 @@ var _passing: Dictionary[RID, float] = { }
 var _shape: CylinderShape3D
 
 @onready var camera: PlayerCamera = $Camera
+@onready var combat: PlayerCombat = $Combat
 @onready var _collision: CollisionShape3D = $Shape
 
 
@@ -196,7 +202,11 @@ func _exit_tree() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	simulate(PlayerInput.current, 1.0 / Engine.physics_ticks_per_second)
+	var input: InputFrame = PlayerInput.current
+	if is_down:
+		input = InputFrame.new()
+		input.look = PlayerInput.current.look
+	simulate(input, 1.0 / Engine.physics_ticks_per_second)
 	PlayerInput.is_near_target = hook.target.kind > GrappleHook.Kind.PULL
 
 
@@ -223,7 +233,7 @@ func simulate(input: InputFrame, real_delta: float) -> void:
 			_floor_local = _floor_body.global_transform.affine_inverse() * global_position
 		if hook.attached != GrappleHook.Kind.NONE and not hook.tick(self, delta):
 			_release_hook()
-	if grounded and state != State.VEHICLE:
+	if grounded and state != State.VEHICLE and _floor_body == null:
 		last_safe_position = global_position
 	elif global_position.y < VOID_HEIGHT and not Cheats.noclip:
 		teleport(last_safe_position)
@@ -305,6 +315,30 @@ func teleport(target: Vector3) -> void:
 	global_position = target
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
+
+
+## Adds to the player's velocity, as a blast does. An upward push also breaks off a slam.
+func push(change: Vector3) -> void:
+	if state == State.VEHICLE or state == State.MANTLE:
+		return
+	if state == State.DASH:
+		velocity = _dash_exit()
+		if grounded:
+			velocity = _flat(_dash_direction).normalized() * _dash_speed
+		_dash_left = 0.0
+		state = State.GROUND if grounded else State.AIR
+	if change.y > 0.0 and (grounded or state == State.SLAM):
+		_leave_ground()
+		_coyote = 0.0
+		state = State.AIR
+	_dash_floor = 0.0
+	_can_cut_jump = false
+	velocity += change
+
+
+## How far the shockwave of a slam from [param fall] meters reaches.
+func slam_radius(fall: float) -> float:
+	return clampf(fall, values.slam_radius_min, values.slam_radius_max)
 
 
 func refill() -> void:
@@ -937,6 +971,7 @@ func _knock_away(hit: PhysicsTestMotionResult3D, normal: Vector3) -> bool:
 	body.sleeping = false
 	body.linear_velocity = velocity * 1.1 + Vector3.UP * 4.0
 	_passing[body.get_rid()] = PASS_THROUGH_S
+	knocked.emit(body, velocity.length())
 	return true
 
 
@@ -1069,7 +1104,7 @@ func _leave_ground() -> void:
 
 
 func _shockwave(fall: float) -> void:
-	var radius: float = clampf(fall, values.slam_radius_min, values.slam_radius_max)
+	var radius: float = slam_radius(fall)
 	var sphere: SphereShape3D = SphereShape3D.new()
 	sphere.radius = radius
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()

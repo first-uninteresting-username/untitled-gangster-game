@@ -19,17 +19,25 @@ func _init(tree: SceneTree) -> void:
 	_tree = tree
 	register("help", "help: list commands", _cmd_help)
 	register("noclip", "noclip: fly through geometry", _cmd_noclip)
-	register("god", "god: ignore damage (no effect before M2)", _cmd_god)
+	register("god", "god: ignore damage", _cmd_god)
 	register("tp", "tp [x y z]: teleport there, or to the crosshair", _cmd_tp)
 	register("list", "list [tag]: list content", _cmd_list)
 	register("spawn", "spawn <id> [count]: spawn at the crosshair", _cmd_spawn)
-	register("heat", "heat <0-6|off>: force a heat level (no effect before M3)", _cmd_heat)
+	register(
+		"heat",
+		"heat <0-6|off>: 0 keeps the law away, more keeps it alert (levels come in M3)",
+		_cmd_heat,
+	)
 	register("timescale", "timescale <factor>: change game speed", _cmd_timescale)
 	register("tune", "tune [name [value]]: show or change tuning; tune export", _cmd_tune)
 	register("record", "record [name]: start, or stop and save", _cmd_record)
 	register("replay", "replay [name]: play a recording; again to stop", _cmd_replay)
-	register("refill", "refill: fill dash charges and the slow-motion meter", _cmd_refill)
+	register("refill", "refill: fill health, magazines, dash charges and slow motion", _cmd_refill)
+	register("hurt", "hurt <amount>: damage the player", _cmd_hurt)
+	register("souls", "souls <amount>: set the carried souls", _cmd_souls)
+	register("save", "save [reset]: show the save, or erase it", _cmd_save)
 	register_spawner("prop", Prop.create)
+	register_spawner("npc", Cop.create)
 
 
 ## [param callback] takes a PackedStringArray of arguments and returns the text to print.
@@ -139,12 +147,14 @@ func _cmd_tune(args: PackedStringArray) -> String:
 		var written: Array[String] = Tuning.export_json()
 		return "export failed" if written.is_empty() else "wrote " + "\n".join(written)
 	var matches: Array[String] = []
+	var exact: Array[String] = []
 	for path: String in Tuning.paths():
 		if args.is_empty() or args[0] in path:
 			matches.append(path)
 		if args.size() > 0 and (path == args[0] or path.ends_with("." + args[0])):
-			matches = [path]
-			break
+			exact.append(path)
+	if not exact.is_empty():
+		matches = exact
 	if matches.is_empty():
 		return "no tuning value matches \"%s\"" % args[0]
 	if args.size() < 2:
@@ -181,7 +191,41 @@ func _cmd_refill(_args: PackedStringArray) -> String:
 	if player() == null:
 		return "no player"
 	player().refill()
+	player().combat.refill()
 	return "refilled"
+
+
+func _cmd_hurt(args: PackedStringArray) -> String:
+	if args.size() != 1 or not args[0].is_valid_float() or args[0].to_float() <= 0.0:
+		return _usage("hurt")
+	if player() == null:
+		return "no player"
+	var at: Vector3 = player().chest()
+	var hit: Damage = Damage.create(null, args[0].to_float(), at, Vector3.ZERO, ["damage.debug"])
+	Damage.deal(player(), hit)
+	return "health is now %d" % player().combat.health.current
+
+
+func _cmd_souls(args: PackedStringArray) -> String:
+	if args.size() != 1 or not args[0].is_valid_int() or args[0].to_int() < 0:
+		return _usage("souls")
+	Save.souls = args[0].to_int()
+	return "carrying %d souls" % Save.souls
+
+
+func _cmd_save(args: PackedStringArray) -> String:
+	if args.size() == 1 and args[0] == "reset":
+		Save.reset()
+		return "save erased; restart the game to begin again"
+	if not args.is_empty():
+		return _usage("save")
+	return "checkpoint %s, %d souls, %d dropped at %.1v, best combo %d" % [
+		Save.checkpoint if not Save.checkpoint.is_empty() else "none",
+		Save.souls,
+		Save.drop_souls,
+		Save.drop_position,
+		Save.best_combo,
+	]
 
 
 func _cmd_replay(args: PackedStringArray) -> String:

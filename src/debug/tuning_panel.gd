@@ -23,7 +23,11 @@ func _ready() -> void:
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(grid)
+	var entry: String = ""
 	for path: String in Tuning.paths():
+		if path.get_slice(".", 0) != entry:
+			entry = path.get_slice(".", 0)
+			_add_heading(grid, entry)
 		_add_row(grid, path)
 	Events.tuning_changed.connect(_on_tuning_changed)
 
@@ -33,6 +37,14 @@ func _add_button(parent: Control, text: String, callback: Callable) -> void:
 	button.text = text
 	button.pressed.connect(callback)
 	parent.add_child(button)
+
+
+func _add_heading(grid: GridContainer, entry: String) -> void:
+	var label: Label = Label.new()
+	label.text = entry.to_upper()
+	grid.add_child(label)
+	# The second column.
+	grid.add_child(Control.new())
 
 
 func _add_row(grid: GridContainer, path: String) -> void:

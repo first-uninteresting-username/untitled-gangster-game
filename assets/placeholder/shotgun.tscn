@@ -1,0 +1,44 @@
+[gd_scene load_steps=7 format=3]
+
+[sub_resource type="StandardMaterial3D" id="steel"]
+albedo_color = Color(0.2, 0.22, 0.27, 1)
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.5, 0.3, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="Barrel"]
+material = SubResource("steel")
+size = Vector3(0.055, 0.055, 0.72)
+
+[sub_resource type="BoxMesh" id="Body"]
+material = SubResource("steel")
+size = Vector3(0.08, 0.13, 0.26)
+
+[sub_resource type="BoxMesh" id="Pump"]
+material = SubResource("wood")
+size = Vector3(0.085, 0.075, 0.2)
+
+[sub_resource type="BoxMesh" id="Stock"]
+material = SubResource("wood")
+size = Vector3(0.065, 0.12, 0.3)
+
+[node name="Shotgun" type="Node3D"]
+
+[node name="Barrel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, -0.36)
+mesh = SubResource("Barrel")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.02)
+mesh = SubResource("Body")
+
+[node name="Pump" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.42)
+mesh = SubResource("Pump")
+
+[node name="Stock" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.04, 0.24)
+mesh = SubResource("Stock")
+
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -0.72)

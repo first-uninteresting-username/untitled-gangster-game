@@ -27,7 +27,10 @@ func test_bad_edits_are_refused() -> void:
 func test_export_is_a_valid_entry_with_live_values() -> void:
 	Tuning.set_value(PATH, 12.5)
 	var written: Array[String] = Tuning.export_json("user://test_tuning")
-	assert_eq(written.size(), Content.of_type("tuning").size())
+	var expected: int = 0
+	for type: String in ["npc", "tuning", "weapon"]:
+		expected += Content.of_type(type).size()
+	assert_eq(written.size(), expected)
 	var errors: Array[String] = []
 	var entry: Dictionary = JsonFile.read("user://test_tuning/base/player_movement.json", errors)
 	var schema: Dictionary = JsonFile.read("res://content/schemas/tuning.json", errors)

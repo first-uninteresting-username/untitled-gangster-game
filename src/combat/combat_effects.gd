@@ -1,0 +1,292 @@
+class_name CombatEffects
+extends Node3D
+## Shows combat: tracers, sparks, chunks, soul streams and the short freeze on kills. It only
+## listens to `Events`, and everything comes from fixed pools.
+
+const TRACERS: int = 64
+const SPARKS: int = 24
+const GIBS: int = 72
+const ORBS: int = 64
+
+const TRACER_S: float = 0.09
+const GIB_S: float = 2.5
+const GIBS_PER_BODY: int = 9
+const ORB_S: float = 0.65
+const ORB_SPREAD: float = 2.2
+const FREEZE_S: float = 0.05
+const FREEZE_SCALE: float = 0.08
+const FREEZE: StringName = &"hit_stop"
+
+const TRACER_COLOR: Color = Color(1.0, 0.92, 0.6)
+const SPARK_COLOR: Color = Color(1.0, 0.8, 0.45)
+const BLOOD_COLOR: Color = Color(0.85, 0.12, 0.2)
+const SOUL_COLOR: Color = Color(0.45, 1.0, 0.85)
+const GIB_COLORS: Array[Color] = [
+	Color(0.85, 0.12, 0.2),
+	Color(0.62, 0.06, 0.14),
+	Color(0.95, 0.55, 0.5),
+]
+
+var _tracers: Array[MeshInstance3D] = []
+var _tracer_left: Array[float] = []
+var _next_tracer: int = 0
+var _sparks: Array[CPUParticles3D] = []
+var _next_spark: int = 0
+var _gibs: Array[RigidBody3D] = []
+var _gib_left: Array[float] = []
+var _next_gib: int = 0
+var _orbs: Array[MeshInstance3D] = []
+var _orb_from: Array[Vector3] = []
+var _orb_bend: Array[Vector3] = []
+var _orb_time: Array[float] = []
+var _next_orb: int = 0
+var _freeze_left: float = 0.0
+var _random: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_build_tracers()
+	_build_sparks()
+	_build_gibs()
+	_build_orbs()
+	Events.shot_traced.connect(_on_shot_traced)
+	Events.surface_hit.connect(_on_surface_hit)
+	Events.damaged.connect(_on_damaged)
+	Events.killed.connect(_on_killed)
+
+
+func _exit_tree() -> void:
+	Clock.clear_scale(FREEZE)
+
+
+func _physics_process(delta: float) -> void:
+	if _freeze_left > 0.0:
+		# Ticks are constant in real time.
+		_freeze_left -= 1.0 / Engine.physics_ticks_per_second
+		if _freeze_left <= 0.0:
+			Clock.clear_scale(FREEZE)
+	for i: int in GIBS:
+		if _gib_left[i] > 0.0:
+			_gib_left[i] -= delta
+			if _gib_left[i] <= 0.0:
+				_park(_gibs[i])
+
+
+func _process(delta: float) -> void:
+	for i: int in TRACERS:
+		if _tracer_left[i] > 0.0:
+			_tracer_left[i] -= delta
+			_tracers[i].transparency = 1.0 - clampf(_tracer_left[i] / TRACER_S, 0.0, 1.0)
+			_tracers[i].visible = _tracer_left[i] > 0.0
+	_fly_orbs(delta)
+
+
+func _on_shot_traced(from: Vector3, to: Vector3, is_heavy: bool) -> void:
+	var along: Vector3 = to - from
+	if along.length() < 0.5:
+		return
+	var width: float = 0.09 if is_heavy else 0.022
+	var up: Vector3 = Vector3.UP if absf(along.normalized().y) < 0.99 else Vector3.RIGHT
+	var turned: Basis = Basis.looking_at(along, up)
+	var tracer: MeshInstance3D = _tracers[_next_tracer]
+	tracer.global_transform = Transform3D(
+		turned * Basis.from_scale(Vector3(width, width, along.length())),
+		(from + to) / 2.0,
+	)
+	tracer.transparency = 0.0
+	tracer.show()
+	_tracer_left[_next_tracer] = TRACER_S * (2.5 if is_heavy else 1.0)
+	_next_tracer = (_next_tracer + 1) % TRACERS
+
+
+func _on_surface_hit(at: Vector3, normal: Vector3) -> void:
+	_burst(at, normal, SPARK_COLOR)
+
+
+func _on_damaged(victim: Health, hit: Damage) -> void:
+	if victim.body() is PlayerBody:
+		return
+	var is_person: bool = Tags.any_match(victim.tags, "npc")
+	var out: Vector3 = -hit.impulse.normalized() + Vector3.UP * 0.3
+	_burst(hit.position, out, BLOOD_COLOR if is_person else SPARK_COLOR)
+
+
+func _on_killed(victim: Health, hit: Damage) -> void:
+	var body: Node3D = victim.body()
+	if body is PlayerBody:
+		return
+	var is_person: bool = Tags.any_match(victim.tags, "npc")
+	_break_up(body.global_position, hit, is_person)
+	if not hit.is_by_player():
+		return
+	if victim.souls > 0:
+		_stream_souls(hit.position, clampi(victim.souls / 8, 4, 14))
+	if is_person and Settings.flag("hit_stop"):
+		_freeze_left = FREEZE_S
+		Clock.set_scale(FREEZE, FREEZE_SCALE)
+
+# --- What the effects do ---
+
+
+func _burst(at: Vector3, direction: Vector3, color: Color) -> void:
+	var spark: CPUParticles3D = _sparks[_next_spark]
+	_next_spark = (_next_spark + 1) % SPARKS
+	spark.global_position = at
+	spark.direction = direction
+	spark.color = color
+	spark.restart()
+
+
+## Cartoon chunks. People are red ones, props gray.
+func _break_up(at: Vector3, hit: Damage, is_person: bool) -> void:
+	var push: Vector3 = (hit.impulse / 80.0).limit_length(18.0)
+	for i: int in GIBS_PER_BODY:
+		var gib: RigidBody3D = _gibs[_next_gib]
+		_gib_left[_next_gib] = GIB_S * _random.randf_range(0.7, 1.0)
+		_next_gib = (_next_gib + 1) % GIBS
+		var out: Vector3 = Vector3(
+			_random.randf_range(-1.0, 1.0),
+			_random.randf_range(-0.8, 1.0),
+			_random.randf_range(-1.0, 1.0),
+		)
+		gib.freeze = false
+		gib.global_position = at + out * Vector3(0.3, 0.7, 0.3)
+		gib.linear_velocity = push + out * 4.0 + Vector3.UP * 3.0
+		gib.angular_velocity = out * 12.0
+		var visual: MeshInstance3D = gib.get_child(1)
+		var color: Color = (
+			GIB_COLORS[i % GIB_COLORS.size()]
+			if is_person
+			else Color(0.55, 0.55, 0.58)
+		)
+		(visual.material_override as StandardMaterial3D).albedo_color = color
+		gib.reset_physics_interpolation()
+		gib.show()
+
+
+func _stream_souls(at: Vector3, count: int) -> void:
+	for i: int in count:
+		_orb_from[_next_orb] = at
+		_orb_bend[_next_orb] = at + Vector3(
+			_random.randf_range(-1.0, 1.0),
+			_random.randf_range(0.2, 1.4),
+			_random.randf_range(-1.0, 1.0),
+		) * ORB_SPREAD
+		# They leave one after another.
+		_orb_time[_next_orb] = -0.02 * i
+		_next_orb = (_next_orb + 1) % ORBS
+
+
+func _fly_orbs(delta: float) -> void:
+	var player: PlayerBody = get_tree().get_first_node_in_group(PlayerBody.GROUP) as PlayerBody
+	for i: int in ORBS:
+		if _orb_time[i] >= ORB_S:
+			continue
+		_orb_time[i] += delta
+		_orbs[i].visible = _orb_time[i] > 0.0 and _orb_time[i] < ORB_S and player != null
+		if not _orbs[i].visible:
+			continue
+		var way: float = _orb_time[i] / ORB_S
+		way *= way
+		var to: Vector3 = player.get_global_transform_interpolated().origin + Vector3.UP
+		var first: Vector3 = _orb_from[i].lerp(_orb_bend[i], way)
+		_orbs[i].global_position = first.lerp(_orb_bend[i].lerp(to, way), way)
+
+# --- Pools ---
+
+
+func _build_tracers() -> void:
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.material = _glow(TRACER_COLOR)
+	for i: int in TRACERS:
+		_tracers.append(_visual(mesh))
+		_tracer_left.append(0.0)
+
+
+func _build_sparks() -> void:
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = Vector3.ONE * 0.06
+	var material: StandardMaterial3D = _glow(Color.WHITE)
+	material.vertex_color_use_as_albedo = true
+	mesh.material = material
+	var shrink: Curve = Curve.new()
+	shrink.add_point(Vector2(0.0, 1.0))
+	shrink.add_point(Vector2(1.0, 0.0))
+	for i: int in SPARKS:
+		var spark: CPUParticles3D = CPUParticles3D.new()
+		spark.emitting = false
+		spark.one_shot = true
+		spark.explosiveness = 1.0
+		spark.amount = 8
+		spark.lifetime = 0.35
+		spark.spread = 40.0
+		spark.gravity = Vector3.DOWN * 14.0
+		spark.initial_velocity_min = 3.0
+		spark.initial_velocity_max = 8.0
+		spark.scale_amount_curve = shrink
+		spark.mesh = mesh
+		spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		spark.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(spark)
+		_sparks.append(spark)
+
+
+func _build_gibs() -> void:
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = Vector3.ONE * 0.24
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = shape.size
+	for i: int in GIBS:
+		var gib: RigidBody3D = RigidBody3D.new()
+		# On no layer, so shots, the hook and the player ignore them.
+		gib.collision_layer = 0
+		gib.mass = 3.0
+		gib.gravity_scale = 2.0
+		var collision: CollisionShape3D = CollisionShape3D.new()
+		collision.shape = shape
+		gib.add_child(collision)
+		var visual: MeshInstance3D = MeshInstance3D.new()
+		visual.mesh = mesh
+		visual.material_override = StandardMaterial3D.new()
+		visual.scale = Vector3.ONE * _random.randf_range(0.7, 1.4)
+		gib.add_child(visual)
+		add_child(gib)
+		_park(gib)
+		_gibs.append(gib)
+		_gib_left.append(0.0)
+
+
+func _build_orbs() -> void:
+	var mesh: SphereMesh = SphereMesh.new()
+	mesh.radius = 0.09
+	mesh.height = 0.18
+	mesh.radial_segments = 6
+	mesh.rings = 3
+	mesh.material = _glow(SOUL_COLOR)
+	for i: int in ORBS:
+		_orbs.append(_visual(mesh))
+		_orb_from.append(Vector3.ZERO)
+		_orb_bend.append(Vector3.ZERO)
+		_orb_time.append(ORB_S)
+
+
+func _visual(mesh: Mesh) -> MeshInstance3D:
+	var visual: MeshInstance3D = MeshInstance3D.new()
+	visual.mesh = mesh
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visual.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	visual.hide()
+	add_child(visual)
+	return visual
+
+
+static func _park(gib: RigidBody3D) -> void:
+	gib.freeze = true
+	gib.hide()
+
+
+static func _glow(color: Color) -> StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = color
+	return material

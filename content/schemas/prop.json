@@ -44,6 +44,11 @@
     "mass_kg": {
       "type": "number",
       "exclusiveMinimum": 0
+    },
+    "health": {
+      "description": "Damage it takes to break. Without it, the prop cannot be destroyed",
+      "type": "number",
+      "exclusiveMinimum": 0
     }
   },
   "required": [

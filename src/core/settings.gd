@@ -41,6 +41,7 @@ const OPTIONS: Dictionary[String, Dictionary] = {
 		"max": 1.0,
 		"step": 0.05,
 	},
+	"hit_stop": { "label": "Short freeze on kills", "default": true },
 	"flashing_effects": { "label": "Flashing effects", "default": true },
 	"master_volume": {
 		"label": "Master volume",

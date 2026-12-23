@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "weapon",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+:[a-z0-9_/]+$"
+    },
+    "type": {
+      "const": "weapon"
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$"
+      }
+    },
+    "asset": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+:[a-z0-9_/]+$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "slot": {
+      "description": "Weapon class, 1 to 8, in the order of SPEC.md section 6",
+      "type": "integer",
+      "minimum": 1
+    },
+    "sound": {
+      "description": "Sound name; the alternative fire adds _alt",
+      "type": "string"
+    },
+    "stats": {
+      "description": "Live-tunable numbers",
+      "type": "object",
+      "properties": {
+        "damage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pellets": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spread_deg": {
+          "type": "number",
+          "minimum": 0
+        },
+        "headshot": {
+          "type": "number",
+          "minimum": 0
+        },
+        "magazine": {
+          "type": "number",
+          "minimum": 0
+        },
+        "reload_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "interval_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "range": {
+          "type": "number",
+          "minimum": 0
+        },
+        "falloff_start": {
+          "type": "number",
+          "minimum": 0
+        },
+        "falloff_end": {
+          "type": "number",
+          "minimum": 0
+        },
+        "falloff_share": {
+          "type": "number",
+          "minimum": 0
+        },
+        "impulse": {
+          "type": "number",
+          "minimum": 0
+        },
+        "recoil": {
+          "type": "number",
+          "minimum": 0
+        },
+        "alt_damage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "alt_pellets": {
+          "type": "number",
+          "minimum": 0
+        },
+        "alt_spread_deg": {
+          "type": "number",
+          "minimum": 0
+        },
+        "alt_rounds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "alt_interval_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "alt_charge_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "alt_pierce": {
+          "type": "number",
+          "minimum": 0
+        },
+        "alt_push": {
+          "type": "number",
+          "minimum": 0
+        },
+        "alt_impulse": {
+          "type": "number",
+          "minimum": 0
+        },
+        "alt_recoil": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "damage",
+        "pellets",
+        "spread_deg",
+        "headshot",
+        "magazine",
+        "reload_s",
+        "interval_s",
+        "range",
+        "falloff_start",
+        "falloff_end",
+        "falloff_share",
+        "impulse",
+        "recoil",
+        "alt_damage",
+        "alt_pellets",
+        "alt_spread_deg",
+        "alt_rounds",
+        "alt_interval_s",
+        "alt_charge_s",
+        "alt_pierce",
+        "alt_push",
+        "alt_impulse",
+        "alt_recoil"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "tags",
+    "asset",
+    "name",
+    "slot",
+    "sound",
+    "stats"
+  ],
+  "additionalProperties": false
+}

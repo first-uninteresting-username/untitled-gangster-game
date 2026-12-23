@@ -1,0 +1,8 @@
+{
+  "id": "base:placeholder/shotgun",
+  "type": "asset",
+  "tags": [
+    "asset.placeholder"
+  ],
+  "scene": "res://assets/placeholder/shotgun.tscn"
+}

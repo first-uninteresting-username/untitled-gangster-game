@@ -1,0 +1,18 @@
+{
+  "id": "base:combo",
+  "type": "tuning",
+  "tags": [
+    "tuning.combo"
+  ],
+  "values": {
+    "drain_s": 6,
+    "hurt_s": 1.5,
+    "variety_step": 0.5,
+    "max_multiplier": 5,
+    "memory": 6,
+    "repeat_share": 0.6,
+    "kill_points": 100,
+    "style_points": 40,
+    "prop_points": 15
+  }
+}

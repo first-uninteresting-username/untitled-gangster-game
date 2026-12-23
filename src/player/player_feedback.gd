@@ -2,29 +2,26 @@ class_name PlayerFeedback
 extends Node
 ## Sound and controller vibration for the player's moves. All sounds are generated here.
 
-const RATE: int = 22050
 const WIND_FULL_SPEED: float = 45.0
 const SILENT_DB: float = -60.0
 
 var _voices: Dictionary[StringName, AudioStreamPlayer] = { }
-var _noise: RandomNumberGenerator = RandomNumberGenerator.new()
 
 @onready var _body: PlayerBody = get_parent()
 
 
 func _ready() -> void:
-	# The same noise in every run.
-	_noise.seed = 1
-	_add(&"jump", _tone(0.12, 220.0, 420.0, 0.25), -10.0)
-	_add(&"wall_jump", _tone(0.14, 300.0, 620.0, 0.35), -8.0)
-	_add(&"dash", _hiss(0.28, 0.35, 0.04), -4.0)
-	_add(&"land", _tone(0.12, 120.0, 55.0, 0.3), -8.0)
-	_add(&"slam", _tone(0.5, 95.0, 28.0, 0.5), 0.0)
-	_add(&"bounce", _tone(0.3, 90.0, 520.0, 0.3), -4.0)
-	_add(&"hook", _tone(0.09, 900.0, 1500.0, 0.3), -10.0)
-	_add(&"unhook", _tone(0.07, 800.0, 420.0, 0.2), -14.0)
-	_add(&"slide", _loop(_hiss(1.0, 0.12, 0.0)), SILENT_DB)
-	_add(&"wind", _loop(_hiss(2.0, 0.03, 0.0)), SILENT_DB)
+	var synth: Synth = Synth.new()
+	_add(&"jump", synth.tone(0.12, 220.0, 420.0, 0.25), -10.0)
+	_add(&"wall_jump", synth.tone(0.14, 300.0, 620.0, 0.35), -8.0)
+	_add(&"dash", synth.hiss(0.28, 0.35, 0.04), -4.0)
+	_add(&"land", synth.tone(0.12, 120.0, 55.0, 0.3), -8.0)
+	_add(&"slam", synth.tone(0.5, 95.0, 28.0, 0.5), 0.0)
+	_add(&"bounce", synth.tone(0.3, 90.0, 520.0, 0.3), -4.0)
+	_add(&"hook", synth.tone(0.09, 900.0, 1500.0, 0.3), -10.0)
+	_add(&"unhook", synth.tone(0.07, 800.0, 420.0, 0.2), -14.0)
+	_add(&"slide", Synth.loop(synth.hiss(1.0, 0.12, 0.0)), SILENT_DB)
+	_add(&"wind", Synth.loop(synth.hiss(2.0, 0.03, 0.0)), SILENT_DB)
 	_voices[&"slide"].play()
 	_voices[&"wind"].play()
 	_body.jumped.connect(_play.bind(&"jump"))
@@ -103,50 +100,3 @@ func _add(sound: StringName, stream: AudioStreamWAV, volume_db: float) -> void:
 	voice.volume_db = volume_db
 	add_child(voice)
 	_voices[sound] = voice
-
-
-## A sine that glides from one pitch to another, with a little noise at the start.
-func _tone(seconds: float, from_hz: float, to_hz: float, noise: float) -> AudioStreamWAV:
-	var samples: PackedFloat32Array = []
-	var phase: float = 0.0
-	var count: int = int(seconds * RATE)
-	for i: int in count:
-		var t: float = float(i) / count
-		phase += TAU * lerpf(from_hz, to_hz, t) / RATE
-		var grain: float = _noise.randf_range(-1.0, 1.0) * noise * exp(-t * 14.0)
-		samples.append((sin(phase) * 0.7 + grain) * (1.0 - t) * minf(i / 40.0, 1.0))
-	return _wav(samples)
-
-
-## Noise through a low-pass filter. [param attack] is the rise time as a share of the length, and
-## 0 gives a steady sound.
-func _hiss(seconds: float, brightness: float, attack: float) -> AudioStreamWAV:
-	var samples: PackedFloat32Array = []
-	var value: float = 0.0
-	var count: int = int(seconds * RATE)
-	for i: int in count:
-		var t: float = float(i) / count
-		value += (_noise.randf_range(-1.0, 1.0) - value) * brightness
-		var envelope: float = 1.0
-		if attack > 0.0:
-			envelope = minf(t / attack, 1.0) * (1.0 - t) * (1.0 - t)
-		samples.append(value * envelope / sqrt(brightness))
-	return _wav(samples)
-
-
-func _loop(stream: AudioStreamWAV) -> AudioStreamWAV:
-	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	stream.loop_end = stream.data.size() / 2
-	return stream
-
-
-static func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:
-	var bytes: PackedByteArray = []
-	bytes.resize(samples.size() * 2)
-	for i: int in samples.size():
-		bytes.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32000.0))
-	var stream: AudioStreamWAV = AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = RATE
-	stream.data = bytes
-	return stream

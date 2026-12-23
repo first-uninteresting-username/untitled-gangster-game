@@ -494,7 +494,7 @@ walls and yankable dummies.
 Pistol and shotgun, melee, beat cops, damage, health, heal, slow-motion refill, combo, death,
 checkpoint, soul drop and recovery. Still gray-box.
 
-- [ ] The full fight, die, recover loop works and survives a restart
+- [x] The full fight, die, recover loop works and survives a restart
 - [ ] The owner wants another round after dying
 
 ### M3: one real district

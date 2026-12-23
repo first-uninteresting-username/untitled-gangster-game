@@ -1,6 +1,7 @@
 class_name Playground
 extends Node3D
-## The M1 gray-box playground, built from code: one zone per move, around a central plaza.
+## The gray-box playground, built from code: one zone per move, around a central plaza, with
+## safehouses and room for a fight.
 ##
 ## Meters; the ground is at y = 0 and the player starts in the plaza facing -Z, toward the towers.
 
@@ -23,6 +24,27 @@ const TOWERS: Array[Array] = [
 const TOWER_WIDTH: float = 20.0
 const STREET_WIDTH: float = 20.0
 
+## Where patrols stand: around the plaza and between the towers, away from the first steps.
+const PATROL_POSTS: Array[Vector3] = [
+	Vector3(0.0, 0.0, -34.0),
+	Vector3(-24.0, 0.0, -30.0),
+	Vector3(20.0, 0.0, -70.0),
+	Vector3(-90.0, 0.0, -40.0),
+]
+
+const SAFEHOUSES: Dictionary[String, Vector3] = {
+	"plaza": Vector3(0.0, 0.0, 5.0),
+	"arena": Vector3(-105.0, 0.0, -20.0),
+	"hill": Vector3(70.0, 24.0, 8.0),
+}
+
+## Cops walk in this part of the playground.
+const WALKABLE: AABB = AABB(Vector3(-200.0, -2.0, -230.0), Vector3(400.0, 30.0, 430.0))
+const NAVIGATION_CELL: float = 0.5
+
+# The playground never changes, so rebuilding it reuses the baked paths.
+static var _navigation: NavigationMesh = null
+
 var _materials: Dictionary[Color, ShaderMaterial] = { }
 
 
@@ -35,9 +57,77 @@ func _ready() -> void:
 	_build_ledges(Vector3(30.0, 0.0, 0.0))
 	_build_gaps(Vector3(0.0, 0.0, 60.0))
 	_build_arena(Vector3(-130.0, 0.0, -60.0))
+	_build_cover()
+	# Before anything that moves is added.
+	_build_navigation()
 	_build_crafts()
 	add_child(TimedCourse.new())
 	_add_signs()
+	for id: String in SAFEHOUSES:
+		add_child(Safehouse.create(id, SAFEHOUSES[id]))
+
+
+## Street corners where more cops can arrive: every crossing of the tower grid, and the outskirts.
+static func spawn_points() -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	var pitch: float = TOWER_WIDTH + STREET_WIDTH
+	for row: int in TOWERS.size() + 1:
+		for column: int in TOWERS[0].size() + 1:
+			points.append(Vector3((column - 2.0) * pitch, 0.0, -30.0 - row * pitch))
+	points.append_array(
+		[
+			Vector3(-90.0, 0.0, 30.0),
+			Vector3(-20.0, 0.0, 100.0),
+			Vector3(25.0, 0.0, 45.0),
+			Vector3(110.0, 0.0, -10.0),
+			Vector3(-160.0, 0.0, -30.0),
+			Vector3(-110.0, 0.0, -100.0),
+		],
+	)
+	return points
+
+
+## Low walls on the plaza: cover from bullets, and something to vault.
+func _build_cover() -> void:
+	for at: Vector3 in [
+		Vector3(-14.0, 0.6, -18.0),
+		Vector3(14.0, 0.6, -20.0),
+		Vector3(-7.0, 0.6, -36.0),
+		Vector3(9.0, 0.6, -44.0),
+		Vector3(-26.0, 0.6, -40.0),
+	]:
+		_box(at, Vector3(5.0, 1.2, 1.0), LEDGE)
+
+
+func _build_navigation() -> void:
+	NavigationServer3D.map_set_cell_size(get_world_3d().navigation_map, NAVIGATION_CELL)
+	var region: NavigationRegion3D = NavigationRegion3D.new()
+	add_child(region)
+	if _navigation != null:
+		region.navigation_mesh = _navigation
+		return
+	var mesh: NavigationMesh = NavigationMesh.new()
+	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	mesh.cell_size = NAVIGATION_CELL
+	mesh.agent_radius = NAVIGATION_CELL
+	mesh.agent_height = 2.0
+	mesh.agent_max_climb = 0.25
+	mesh.agent_max_slope = 40.0
+	mesh.filter_baking_aabb = WALKABLE
+	var source: NavigationMeshSourceGeometryData3D = NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(mesh, source, self)
+	NavigationServer3D.bake_from_source_geometry_data_async(
+		mesh,
+		source,
+		_finish_navigation.bind(mesh, region.get_instance_id()),
+	)
+
+
+## Takes the region by ID, because the playground may be gone when the bake is done.
+static func _finish_navigation(mesh: NavigationMesh, region_id: int) -> void:
+	_navigation = mesh
+	if is_instance_id_valid(region_id):
+		(instance_from_id(region_id) as NavigationRegion3D).navigation_mesh = mesh
 
 
 func _build_towers(front: Vector3) -> void:
@@ -138,6 +228,7 @@ func _add_signs() -> void:
 		Vector3(30.0, 6.0, -20.0): "Low ledges climb themselves",
 		Vector3(0.0, 9.0, 50.0): "Gaps: jump, dash jump, slide jump, hook",
 		Vector3(-130.0, 7.0, -40.0): "{hook}: yank a dummy\n{crouch} in the air: slam",
+		Vector3(-14.0, 6.0, -16.0): "{fire}, {alt_fire}: shoot\n{melee}: punch or deflect",
 		Vector3(0.0, 5.0, 15.0): "{hook} onto a craft, then {interact}\n{slow_motion}: slow motion",
 	}
 	for at: Vector3 in signs:

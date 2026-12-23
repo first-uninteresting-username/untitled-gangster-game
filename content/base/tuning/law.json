@@ -1,0 +1,19 @@
+{
+  "id": "base:law",
+  "type": "tuning",
+  "tags": [
+    "tuning.law"
+  ],
+  "values": {
+    "patrol": 4,
+    "squad_min": 6,
+    "squad_max": 14,
+    "kills_per_extra": 2,
+    "reinforce_s": 1.6,
+    "reinforce_group": 2,
+    "calm_s": 20,
+    "precise_shooters": 3,
+    "spawn_min": 28,
+    "spawn_max": 110
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "base:pump_shotgun",
+  "type": "weapon",
+  "tags": [
+    "weapon.shotgun",
+    "damage.ballistic",
+    "effect.knockback"
+  ],
+  "asset": "base:placeholder/shotgun",
+  "name": "Shotgun",
+  "slot": 3,
+  "sound": "shotgun",
+  "stats": {
+    "damage": 9,
+    "pellets": 10,
+    "spread_deg": 5,
+    "headshot": 1.5,
+    "magazine": 6,
+    "reload_s": 1.3,
+    "interval_s": 0.75,
+    "range": 60,
+    "falloff_start": 10,
+    "falloff_end": 32,
+    "falloff_share": 0.25,
+    "impulse": 55,
+    "recoil": 1,
+    "alt_damage": 8,
+    "alt_pellets": 14,
+    "alt_spread_deg": 13,
+    "alt_rounds": 2,
+    "alt_interval_s": 0.9,
+    "alt_charge_s": 0,
+    "alt_pierce": 0,
+    "alt_push": 17,
+    "alt_impulse": 90,
+    "alt_recoil": 1.6
+  }
+}

@@ -12,7 +12,7 @@ const SCHEMA_DIR: String = "res://content/schemas"
 const MANIFEST: String = "mod.json"
 
 ## Content types. Each one has a schema named after it.
-const TYPES: Array[String] = ["asset", "prop", "tuning"]
+const TYPES: Array[String] = ["asset", "npc", "prop", "tuning", "weapon"]
 
 var _entries: Dictionary[String, Dictionary] = { }
 var _schemas: Dictionary[String, Dictionary] = { }

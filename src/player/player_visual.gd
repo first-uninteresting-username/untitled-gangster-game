@@ -23,6 +23,9 @@ func _process(_delta: float) -> void:
 	global_position = _body.get_global_transform_interpolated().origin
 	_figure.visible = _body.third_person
 	_figure.rotation.y = _body.yaw + PlayerInput.pending_look().x
+	# The dead lie on their back.
+	_figure.rotation.x = PI / 2.0 if _body.is_down else 0.0
+	_figure.position.y = PlayerBody.RADIUS if _body.is_down else 0.0
 	_figure.scale.y = (_body.eye_height() + PlayerBody.EYE_BELOW_TOP) / PlayerBody.STAND_HEIGHT
 	_rope.visible = _body.hook.attached != GrappleHook.Kind.NONE
 	if _rope.visible:

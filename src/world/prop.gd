@@ -24,6 +24,14 @@ static func create(entry: Dictionary) -> Prop:
 	if Tags.any_match(tags, "asset.placeholder") and visual is MeshInstance3D:
 		visual.scale = size / (visual as MeshInstance3D).get_aabb().size
 	prop.add_child(visual)
+	if entry.has("health"):
+		var health: Health = Health.create(entry["health"])
+		health.tags = ContentRegistry.tags_of(entry)
+		health.died.connect(
+			func(_hit: Damage) -> void:
+				prop.queue_free(),
+		)
+		prop.add_child(health)
 	return prop
 
 

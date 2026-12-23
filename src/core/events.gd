@@ -20,3 +20,30 @@ signal setting_changed(key: String)
 
 ## The player changed a key or button binding.
 signal controls_changed
+
+## Something with health was hit. The amount is what it really lost.
+signal damaged(victim: Health, hit: Damage)
+
+## Something with health ran out of it. The player's own death is reported here too.
+signal killed(victim: Health, hit: Damage)
+
+## A shot flew from one point to another. Only for showing it.
+signal shot_traced(from: Vector3, to: Vector3, is_heavy: bool)
+
+## A shot hit something without health.
+signal surface_hit(at: Vector3, normal: Vector3)
+
+## A sound in the world, by its name in `CombatAudio`.
+signal sound_made(sound: StringName, at: Vector3)
+
+## The player did something that a running combo rewards.
+signal trick_done(title: String)
+
+## The player walked into a safehouse.
+signal safehouse_visited(id: String)
+
+## The player touched the souls dropped at the last death.
+signal souls_recovered
+
+## The player is back at a checkpoint, or the playground was rebuilt.
+signal player_respawned

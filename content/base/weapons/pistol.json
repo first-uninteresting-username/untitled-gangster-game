@@ -1,0 +1,37 @@
+{
+  "id": "base:pistol",
+  "type": "weapon",
+  "tags": [
+    "weapon.pistol",
+    "damage.ballistic"
+  ],
+  "asset": "base:placeholder/pistol",
+  "name": "Pistol",
+  "slot": 1,
+  "sound": "pistol",
+  "stats": {
+    "damage": 22,
+    "pellets": 1,
+    "spread_deg": 0.3,
+    "headshot": 2,
+    "magazine": 12,
+    "reload_s": 1.1,
+    "interval_s": 0.17,
+    "range": 150,
+    "falloff_start": 40,
+    "falloff_end": 100,
+    "falloff_share": 0.6,
+    "impulse": 70,
+    "recoil": 0.35,
+    "alt_damage": 75,
+    "alt_pellets": 1,
+    "alt_spread_deg": 0,
+    "alt_rounds": 3,
+    "alt_interval_s": 0.4,
+    "alt_charge_s": 0.55,
+    "alt_pierce": 5,
+    "alt_push": 0,
+    "alt_impulse": 420,
+    "alt_recoil": 1
+  }
+}

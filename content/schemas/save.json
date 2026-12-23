@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "save",
+  "type": "object",
+  "properties": {
+    "version": { "const": 1 },
+    "checkpoint": { "type": "string" },
+    "found": { "type": "array", "items": { "type": "string" } },
+    "souls": { "type": "integer", "minimum": 0 },
+    "drop": {
+      "type": "object",
+      "properties": {
+        "souls": { "type": "integer", "minimum": 0 },
+        "position": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "number" }
+        }
+      },
+      "required": ["souls", "position"],
+      "additionalProperties": false
+    },
+    "best_combo": { "type": "integer", "minimum": 0 }
+  },
+  "required": ["version", "checkpoint", "found", "souls", "drop", "best_combo"],
+  "additionalProperties": false
+}

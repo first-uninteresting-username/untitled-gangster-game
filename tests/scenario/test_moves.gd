@@ -272,9 +272,11 @@ func test_slam_speed_and_minimum_height() -> void:
 
 
 func test_slam_shockwave_grows_with_the_fall() -> void:
+	# Only the push matters here, and a broken prop has none.
+	Tuning.set_value("base:player_combat.slam_damage", 0.0)
 	var speeds: Array[float] = []
 	for height: float in [4.0, 40.0]:
-		var prop: Prop = Prop.create(Content.query("hook.yank")[0])
+		var prop: Prop = Prop.create(Content.query("prop.dummy")[0])
 		prop.position = Vector3(2.0, 0.6, 0.0)
 		world.add_child(prop)
 		await settle()

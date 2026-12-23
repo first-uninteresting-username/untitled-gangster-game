@@ -152,6 +152,9 @@ func test_blocked_muzzle_is_marked_and_hits_the_blocker() -> void:
 
 func test_light_objects_and_people_are_yanked_to_the_player() -> void:
 	for entry: Dictionary in Content.query("hook.yank"):
+		if entry["type"] != "prop":
+			# `test_combat.gd` yanks people.
+			continue
 		var prop: Prop = Prop.create(entry)
 		prop.position = Vector3(0.0, 1.2, -25.0)
 		world.add_child(prop)

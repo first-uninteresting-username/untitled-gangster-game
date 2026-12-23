@@ -2,6 +2,10 @@
 
 Changes to design defaults in `SPEC.md`, and technical choices it leaves open. Newest first.
 
+## 2026-12-23: M1 gate passed
+
+The owner played the playground and called the movement fun. M2 may start.
+
 ## 2026-12-23: movement extras before M2
 
 Proposed by the agent and approved by the owner.

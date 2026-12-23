@@ -485,9 +485,9 @@ Flake, project, CI, layout, event bus, tag registry, input map, debug tools, tes
 Everything in sections 3 and 4 except the wingsuit, in a gray-box playground with towers, slopes, gaps,
 walls and yankable dummies.
 
-- [ ] All movement scenarios pass
-- [ ] Movement values can be tuned live
-- [ ] **The owner plays it and says the movement is fun.** Until then, no other milestone starts
+- [x] All movement scenarios pass
+- [x] Movement values can be tuned live
+- [x] **The owner plays it and says the movement is fun.** Until then, no other milestone starts
 
 ### M2: smallest fun version
 

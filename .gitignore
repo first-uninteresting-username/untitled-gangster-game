@@ -1,0 +1,12 @@
+# Godot
+.godot/
+*.translation
+
+# Build output, and isolated Godot data for headless runs
+/build/
+/.cache/
+
+# Nix
+.direnv/
+result
+result-*
